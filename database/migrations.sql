@@ -59,9 +59,9 @@ VALUES (
     'admin-root-01',
     'Ghazan',
     'Khan',
-    'ghazankhan@rubys.pk',
-    '03007654321',
-    'scrypt$b48d34d4c3556fe14a9a435738a1c3cc$e14c5e7b09c9bd7841b12c2421c9332377a9717dccf45bf1661bd6b6780f8e49ebd5b0f30c71096b9754c7402b3ab8639cabc53ffb7df4f901817afeffcd2352',
+    'shop@rubys.pk',
+    '03133331110',
+    'scrypt$8fcc3dc145225d3dadc7aafeb9c340ed$7789138bd2d7200e6508e38bf80ce3f023f1b6cf96ce9e6710daf44b42d59ed5747e1f9b8b45d982302af629e019df8dcfe0d910e0b63eaf20bdbf6880ab4976',
     'admin',
     1,
     1,
@@ -69,10 +69,11 @@ VALUES (
 );
 
 UPDATE users
-SET role = 'admin',
-    password_hash = 'scrypt$b48d34d4c3556fe14a9a435738a1c3cc$e14c5e7b09c9bd7841b12c2421c9332377a9717dccf45bf1661bd6b6780f8e49ebd5b0f30c71096b9754c7402b3ab8639cabc53ffb7df4f901817afeffcd2352',
+SET email = 'shop@rubys.pk',
+    role = 'admin',
+    password_hash = 'scrypt$8fcc3dc145225d3dadc7aafeb9c340ed$7789138bd2d7200e6508e38bf80ce3f023f1b6cf96ce9e6710daf44b42d59ed5747e1f9b8b45d982302af629e019df8dcfe0d910e0b63eaf20bdbf6880ab4976',
     is_active = 1
-WHERE email = 'ghazankhan@rubys.pk' COLLATE NOCASE;
+WHERE email COLLATE NOCASE IN ('ghazankhan@rubys.pk', 'shop@rubys.pk');
 
 -- ============================================================
 -- Women's Boutique Transformation: 6 Curated Departments
