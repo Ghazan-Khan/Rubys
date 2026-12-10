@@ -4,7 +4,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { EnvelopeIcon, MapPinIcon, PhoneIcon } from '@heroicons/react/24/outline';
-import { SITE } from '@/lib/constants';
+import { SITE, WHATSAPP_URL } from '@/lib/constants';
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
 import type { Category } from '@/types';
 
 interface FooterProps {
@@ -76,6 +77,15 @@ export default function Footer({ categories = [] }: FooterProps) {
               <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className="flex items-center gap-2 text-sm text-gray-300 hover:text-white">
                 <PhoneIcon className="h-4 w-4 text-ruby-400" />
                 {SITE.phone}
+              </a>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-sm text-gray-300 hover:text-white"
+              >
+                <WhatsAppIcon className="h-4 w-4 text-ruby-400" />
+                WhatsApp {SITE.whatsapp}
               </a>
               <a href={`mailto:${SITE.email}`} className="flex items-center gap-2 text-sm text-gray-300 hover:text-white">
                 <EnvelopeIcon className="h-4 w-4 text-ruby-400" />

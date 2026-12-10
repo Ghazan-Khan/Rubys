@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CheckBadgeIcon, HeartIcon, MapPinIcon, ShieldCheckIcon, TruckIcon } from '@heroicons/react/24/outline';
 import PageHero from '@/components/ui/PageHero';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
-import { SITE } from '@/lib/constants';
+import { SITE, WHATSAPP_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title: 'About Ruby\'s.pk',
@@ -101,8 +101,17 @@ export default function AboutUsPage() {
             <div className="rounded-2xl bg-ruby-50 p-5">
               <h2 className="text-sm font-bold text-ruby-900">Visit or contact us</h2>
               <p className="mt-1.5 text-xs leading-5 text-ruby-800/80">{SITE.address}</p>
-              <p className="mt-2 text-xs font-semibold text-ruby-700">{SITE.email}</p>
-              <p className="text-xs font-semibold text-ruby-700">{SITE.phone}</p>
+              <p className="mt-2 text-xs font-semibold text-ruby-700">
+                <a href={`mailto:${SITE.email}`} className="hover:underline">{SITE.email}</a>
+              </p>
+              <p className="text-xs font-semibold text-ruby-700">
+                <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className="hover:underline">{SITE.phone}</a>
+              </p>
+              <p className="text-xs font-semibold text-ruby-700">
+                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                  WhatsApp {SITE.whatsapp}
+                </a>
+              </p>
               <Link href="/contact-us" className="mt-3 inline-block rounded-lg bg-white px-4 py-2 text-xs font-semibold text-ruby-700 shadow-sm hover:bg-ruby-100">
                 Get in touch
               </Link>

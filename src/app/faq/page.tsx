@@ -70,7 +70,7 @@ const FAQS = [
   {
     question: 'How do I contact support?',
     answer:
-      'Use the contact form on our Contact Us page, email support@rubys.pk, or call/WhatsApp us during business hours (Monday–Saturday, 9 AM–6 PM PKT).',
+      'Use the contact form on our Contact Us page, email shop@rubys.pk, or call/WhatsApp us during business hours (Monday–Saturday, 9 AM–6 PM PKT).',
   },
 ];
 

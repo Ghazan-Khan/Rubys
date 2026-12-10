@@ -70,7 +70,7 @@ export default function PrivacyPolicyPage() {
         {
           title: 'Contact us',
           paragraphs: [
-            'For privacy questions or requests, email support@rubys.pk with the subject “Privacy request”. We aim to respond within 7 business days.',
+            'For privacy questions or requests, email shop@rubys.pk with the subject “Privacy request”. We aim to respond within 7 business days.',
           ],
         },
       ]}

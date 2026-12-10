@@ -4,7 +4,8 @@ import { ClockIcon, EnvelopeIcon, MapPinIcon, PhoneIcon } from '@heroicons/react
 import PageHero from '@/components/ui/PageHero';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import ContactForm from '@/components/forms/ContactForm';
-import { SITE } from '@/lib/constants';
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
+import { SITE, WHATSAPP_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title: 'Contact Us',
@@ -48,8 +49,20 @@ export default function ContactUsPage() {
                 <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className="flex items-start gap-2.5 text-charcoal-600 hover:text-ruby-600">
                   <PhoneIcon className="mt-0.5 h-4 w-4 shrink-0 text-ruby-600" />
                   <span>
-                    <span className="block font-semibold text-charcoal-800">Phone / WhatsApp</span>
+                    <span className="block font-semibold text-charcoal-800">Phone</span>
                     {SITE.phone}
+                  </span>
+                </a>
+                <a
+                  href={WHATSAPP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-start gap-2.5 text-charcoal-600 hover:text-ruby-600"
+                >
+                  <WhatsAppIcon className="mt-0.5 h-4 w-4 shrink-0 text-ruby-600" />
+                  <span>
+                    <span className="block font-semibold text-charcoal-800">WhatsApp</span>
+                    {SITE.whatsapp}
                   </span>
                 </a>
                 <p className="flex items-start gap-2.5 text-charcoal-600">

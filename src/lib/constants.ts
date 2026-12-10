@@ -4,14 +4,17 @@ export const SITE = {
   name: "Ruby's.pk",
   tagline: "Women's Fashion, Beauty & Lifestyle Boutique in Pakistan",
   url: process.env.NEXT_PUBLIC_SITE_URL || 'https://rubys.pk',
-  email: 'support@rubys.pk',
-  phone: '+92 300 000 0000',
-  whatsapp: '+92 300 000 0000',
+  email: 'shop@rubys.pk',
+  phone: '+92 301 404 0564',
+  whatsapp: '+92 301 404 0564',
   address: 'Peshawar, Khyber Pakhtunkhwa, Pakistan',
   city: 'Peshawar',
   country: 'Pakistan',
   currency: 'PKR',
 };
+
+/** Pre-filled WhatsApp chat link built from SITE.whatsapp (digits only, international format). */
+export const WHATSAPP_URL = `https://wa.me/${SITE.whatsapp.replace(/\D/g, '')}`;
 
 export const SHIPPING_ZONES: ShippingZone[] = [
   {

@@ -16,7 +16,7 @@ import RatingStars from '@/components/product/RatingStars';
 import ReviewForm from '@/components/product/ReviewForm';
 import WishlistButton from '@/components/product/WishlistButton';
 import { getCurrentUser } from '@/lib/auth';
-import { SITE } from '@/lib/constants';
+import { SITE, WHATSAPP_URL } from '@/lib/constants';
 import { discountPercent, effectivePrice, formatDate, formatPKR } from '@/lib/format';
 import { getProductBySlug, getRelatedProducts, getReviewStats, getReviews } from '@/lib/products';
 
@@ -294,6 +294,14 @@ export default async function ProductPage({ params }: { params: Params }) {
               <Link href="/contact-us" className="mt-3 inline-block rounded-lg bg-white px-4 py-2 text-xs font-semibold text-ruby-700 shadow-sm hover:bg-ruby-100">
                 Contact support
               </Link>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-block rounded-lg bg-[#25D366] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#1eb958]"
+              >
+                Chat on WhatsApp
+              </a>
             </div>
           </div>
         </section>
