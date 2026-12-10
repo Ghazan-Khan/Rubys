@@ -85,9 +85,10 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  verification: process.env.NEXT_PUBLIC_GSC_VERIFICATION
-    ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION }
-    : undefined,
+  verification: {
+    google:
+      process.env.NEXT_PUBLIC_GSC_VERIFICATION || 'J5lopPhv6XdgxwXvefl5VfeSkHoz7zWRmZWtACXAZ6E',
+  },
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
