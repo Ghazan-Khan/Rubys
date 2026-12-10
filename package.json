@@ -26,9 +26,9 @@
     "@heroicons/react": "^2.2.0",
     "clsx": "^2.1.1",
     "tailwind-merge": "^2.5.4",
-    "zod": "^3.23.8",
+    "zod": "^4.6.6",
     "date-fns": "^4.1.0",
-    "sharp": "^0.33.5"
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",
@@ -36,7 +36,7 @@
     "@types/react-dom": "^18.3.1",
     "typescript": "^5.6.3",
     "tailwindcss": "^3.4.14",
-    "postcss": "^8.4.49",
+    "postcss": "^8.5.23",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.15.0",
     "eslint-config-next": "^15.0.3"
@@ -44,5 +44,12 @@
   "allowScripts": {
     "sharp": true,
     "unrs-resolver": true
+  },
+  "overrides": {
+    "cross-spawn": "7.1.1",
+    "js-yaml": "4.3.3",
+    "flatted": "3.5.0",
+    "minimatch": "11.0.12",
+    "postcss": "$postcss"
   }
 }

@@ -39,7 +39,7 @@ export const productInputSchema = z
   .superRefine((data, ctx) => {
     if (data.salePrice != null && data.salePrice > 0 && data.salePrice >= data.price) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['salePrice'],
         message: 'Sale price must be lower than the regular price.',
       });
