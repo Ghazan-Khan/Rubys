@@ -203,72 +203,92 @@ The checkout supports **Cash on Delivery**, **bank transfer**, **JazzCash** and 
 | Gilgit-Baltistan | Rs. 350 | Rs. 3,500 | 5–7 days |
 | Azad Jammu & Kashmir | Rs. 350 | Rs. 3,500 | 5–7 days |
 
-## Hostinger deployment
+## Hostinger deployment (hPanel GitHub auto-deploy)
 
-Hostinger's Node.js hosting runs the app with a persistent filesystem, so the SQLite database and uploaded media can live outside the release folder and survive redeployments.
+Hostinger's Node.js hosting has a persistent filesystem, so the SQLite database and uploaded media can live outside the release folder and survive redeployments. Below is the exact setup using **hPanel → GitHub auto-deploy** on `https://github.com/Ghazan-Khan/Rubys.git`.
 
-1. **Create the Node.js app** in hPanel with Node.js 22.13 or newer, then point the application root at the project folder and the startup file at the Next.js server.
-2. **Install and build** from the application root:
+### 1. Create a persistent data directory
 
-   ```bash
-   npm ci
-   npm run db:migrate
-   npm run build
-   ```
+In **hPanel → Terminal** (or over SSH) run, replacing `u123456789` with your Hostinger account username:
 
-3. **Set environment variables** in hPanel (do not commit `.env.local`):
+```bash
+mkdir -p /home/u123456789/rubys-data
+```
 
-   ```env
-   NODE_ENV=production
-   NEXT_PUBLIC_SITE_URL=https://your-domain.com
-   DATABASE_PATH=/home/USERNAME/rubys-data/rubys.db
-   ```
+Keep the database there, **outside** the folder GitHub deploys into, so redeploys never overwrite orders, customers or uploaded images.
 
-   Use an absolute `DATABASE_PATH` outside the deploy directory (for example `~/rubys-data/rubys.db`). The parent directory is created automatically and SQLite writes its `-wal`/`-shm` files next to it. Uploaded images are stored in the same database, so nothing else needs a writable public folder.
+### 2. Create the Node.js app and connect GitHub
 
-4. **Create the first Super Admin** on the server. The database must already exist (run `npm run db:migrate`, or `npm run db:init` for a fresh store):
+In **hPanel → Websites → Node.js → Create Application / Manage App**:
 
-   ```bash
-   # Make the shell use the same production database as the app:
-   export DATABASE_PATH=/home/USERNAME/rubys-data/rubys.db
-   npm run db:migrate
-   npm run admin:create
-   npm run admin:status
-   ```
+| Setting | Value |
+| --- | --- |
+| Node.js version | **22.x** (22.13+ required for `node:sqlite`) |
+| Application root | the folder Hostinger clones the repo into (for example `/home/u123456789/domains/rubys.pk/public_html`) |
+| Repository | `Ghazan-Khan/Rubys` (branch `main`) |
+| Install command | `npm ci` (or `npm install`) |
+| Build command | `npm run build` |
+| Startup / run command | `npm run start` |
 
-   `admin:create` prints the exact database path before writing and prompts for your own email, name, phone, role and password (hidden input). The script also reads `DATABASE_PATH` from `.env.local` or `.env` if present, so it can target the same file as the deployed app. On a non-interactive shell, set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME`, `ADMIN_PHONE` and optionally `ADMIN_ROLE`, then run the same command. Delete those temporary variables afterwards.
+If your hPanel version asks for an **Application startup file** instead of a startup command, enter `node_modules/next/dist/bin/next` with start arguments `start` (Next.js reads `PORT` from the environment). Enable **Auto-deploy on push** for the `main` branch. Hostinger terminates TLS and proxies requests, so `NODE_ENV=production` enables secure cookies automatically.
 
-5. **Start the app** with the Node.js app's start command (typically `npm run start`). Hostinger terminates TLS and proxies requests, so the app sets `secure` cookies automatically when `NODE_ENV=production`.
+### 3. Set environment variables in hPanel
 
-6. **Verify**:
-   - `https://your-domain.com/` — storefront loads with the full catalogue, including the 50 imported Beauty & Skincare products
-   - `https://your-domain.com/category/beauty-skincare` — shows the imported products
-   - `https://your-domain.com/admin/login` — admin sign-in works
-   - a customer account cannot open `/admin`
-   - upload a product image and confirm it still loads after a redeploy
-   - `https://your-domain.com/robots.txt` disallows `/admin`
+Add these under the Node.js app's **Environment variables** **before the first build/deploy** (`NEXT_PUBLIC_*` values are baked into the build):
+
+```env
+NODE_ENV=production
+NEXT_PUBLIC_SITE_URL=https://rubys.pk
+DATABASE_PATH=/home/u123456789/rubys-data/rubys.db
+```
+
+Optional transactional email (order confirmations, status/cancellation emails, customer messages):
+
+```env
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=your-smtp-user
+SMTP_PASS=your-smtp-password
+FROM_EMAIL=noreply@rubys.pk
+```
+
+Without SMTP, emails are recorded as failed in **Admin → Email Notifications** and never block checkout or admin actions. Never commit real credentials to GitHub.
+
+### 4. Bootstrap the database and first Super Admin (once)
+
+In **hPanel → Terminal** from the application root:
+
+```bash
+export DATABASE_PATH=/home/u123456789/rubys-data/rubys.db
+npm run db:init        # fresh database: schema + full catalogue + seed data
+npm run admin:create   # hidden password prompt; role = admin
+npm run admin:status
+```
+
+`admin:create` prints the exact database path before writing and prompts for your email, name, phone, role and password (hidden input). On an existing production database use `npm run db:migrate` **instead of** `db:init`; migrations are additive, idempotent and preserve all products, orders and customers. For a non-interactive shell, set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME`, `ADMIN_PHONE` and optionally `ADMIN_ROLE`, then run `npm run admin:create`; delete those temporary variables afterwards.
+
+### 5. Deploy and verify
+
+Trigger the first deploy (or push to `main`), then check:
+
+- `https://rubys.pk/` — exact SEO title/description, single H1, both slim banners, featured and new-arrivals products
+- `https://rubys.pk/category/lifestyle-personal-care` — redirects to `/category/undergarments`
+- `https://rubys.pk/cart`, `/checkout` — COD shows the separate `Rs.100` Cash on Delivery Fee
+- `https://rubys.pk/admin/login` — Super Admin sign-in works; customer accounts cannot open `/admin`
+- `/admin/banners`, `/admin/settings`, `/admin/fulfillment`, `/admin/orders/new`, `/admin/customer-messages`, `/admin/email-logs` — all load
+- upload a product or banner image and confirm it still loads after a redeploy
+- `https://rubys.pk/robots.txt` disallows `/admin`
+- place a test COD order and confirm it appears in **Admin → Order Fulfillment** with the COD fee, status history and email log
 
 ### Updating an existing deployment
 
-Pull the latest `main` and rebuild from the application root. `db:migrate` also
-applies any new catalogue import files in `database/`, so new products appear
-without touching the database by hand.
-
-```bash
-git pull origin main
-npm ci
-npm run db:migrate
-npm run build
-```
-
-Restart the Node.js app from hPanel afterwards (or `touch tmp/restart.txt` when
-the app runs under Passenger).
+Every push to `main` triggers a Hostinger auto-deploy (install + `npm run build` + restart). After releases that add database columns or tables, run `npm run db:migrate` once in the Hostinger terminal against `DATABASE_PATH` (or set the build command to `npm run db:migrate && npm run build` once the database exists — it is idempotent). `db:migrate` also applies new catalogue import files in `database/` exactly once.
 
 ### Database safety
 
 - Never run `npm run db:reset` on the production database.
 - `npm run db:migrate` is additive and idempotent; it does not drop or reset data.
-- Back up `rubys.db` plus any `rubys.db-wal` and `rubys.db-shm` files before changes. The simplest safe backup is to stop the app, copy all three files, then start it again.
+- Back up `rubys.db` plus any `rubys.db-wal` and `rubys.db-shm` files before changes. The safest backup is to stop the app, copy all three files, then start it again.
 - Keep the database on the persistent Hostinger volume, not inside the folder that is replaced on every deployment.
 
 ## Production notes
@@ -278,7 +298,8 @@ the app runs under Passenger).
 - Back up the database file (and its `-wal`/`-shm` files) regularly.
 - Review the policy pages and contact details before going live.
 - Replace the demo account and seed content with your real catalog.
-- Add real payment gateway and transactional email integrations when you are ready to accept online payments.
+- Configure the SMTP environment variables to enable transactional email (logged as failed in Admin → Email Notifications until set).
+- Add live payment gateway integrations when you are ready to accept online payments beyond COD/bank transfer.
 
 ## License
 
