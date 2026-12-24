@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { EnvelopeIcon, MapPinIcon, PhoneIcon } from '@heroicons/react/24/outline';
+import { EnvelopeIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { SITE, WHATSAPP_URL } from '@/lib/constants';
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
 import type { Category } from '@/types';
@@ -26,7 +26,7 @@ export default function Footer({ categories = [] }: FooterProps) {
         { label: 'Bags & Accessories', href: '/category/bags-accessories' },
         { label: 'Jewellery & Watches', href: '/category/jewellery-watches' },
         { label: 'Shoes & Footwear', href: '/category/shoes-footwear' },
-        { label: 'Lifestyle & Personal Care', href: '/category/lifestyle-personal-care' },
+        { label: 'Undergarments', href: '/category/undergarments' },
       ];
 
   const helpLinks = [
@@ -63,29 +63,22 @@ export default function Footer({ categories = [] }: FooterProps) {
                 alt="Ruby's.pk — Women's Fashion & Boutique"
                 width={160}
                 height={82}
-                className="h-10 sm:h-11 w-auto object-contain"
+                className="h-10 w-auto object-contain sm:h-11"
               />
-              <span className="flex items-baseline font-black tracking-tighter text-2xl sm:text-3xl select-none leading-none drop-shadow-sm">
-                <span className="text-white font-black">Rubys</span>
-                <span className="text-ruby-500 font-black text-xl sm:text-2xl">.pk</span>
-              </span>
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-gray-300">
               Your exclusive online destination for women&apos;s fashion, radiant skincare, luxury handbags, jewellery, and personal care across Pakistan. Enjoy fast shipping and Cash on Delivery nationwide.
             </p>
             <div className="mt-5 space-y-2.5">
-              <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className="flex items-center gap-2 text-sm text-gray-300 hover:text-white">
-                <PhoneIcon className="h-4 w-4 text-ruby-400" />
-                {SITE.phone}
-              </a>
               <a
                 href={WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 text-sm text-gray-300 hover:text-white"
+                aria-label="Chat with us on WhatsApp"
+                title="Chat with us on WhatsApp"
+                className="inline-flex items-center text-ruby-400 transition hover:text-white"
               >
-                <WhatsAppIcon className="h-4 w-4 text-ruby-400" />
-                WhatsApp {SITE.whatsapp}
+                <WhatsAppIcon className="h-4 w-4" />
               </a>
               <a href={`mailto:${SITE.email}`} className="flex items-center gap-2 text-sm text-gray-300 hover:text-white">
                 <EnvelopeIcon className="h-4 w-4 text-ruby-400" />

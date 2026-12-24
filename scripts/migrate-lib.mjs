@@ -20,9 +20,21 @@ function isImportApplied(db, file) {
  * Safe to run repeatedly; never drops tables or data.
  */
 export function runMigrations(db, { log = () => {} } = {}) {
+  // Must exist before any ledger-gated SQL runs: the feature upgrade writes
+  // its own marker, and a fresh install has no catalog imports yet.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS applied_imports (
+      name        TEXT PRIMARY KEY,
+      applied_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
+
   const migrationsPath = path.join(root, 'database', 'migrations.sql');
 
-  if (fs.existsSync(migrationsPath)) {
+  // Gate with the ledger like the app does: migrations.sql uses
+  // INSERT OR REPLACE on categories, so re-running it would undo the
+  // Undergarments rename and any admin edits on every migrate.
+  if (fs.existsSync(migrationsPath) && !isImportApplied(db, 'migrations.sql')) {
     db.exec(fs.readFileSync(migrationsPath, 'utf8'));
   }
 
@@ -38,12 +50,46 @@ export function runMigrations(db, { log = () => {} } = {}) {
 
   db.exec('CREATE INDEX IF NOT EXISTS idx_products_deleted ON products(deleted_at)');
 
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS applied_imports (
-      name        TEXT PRIMARY KEY,
-      applied_at  TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-  `);
+  const orderColumns = db.prepare('PRAGMA table_info(orders)').all();
+  const addedOrderColumns = [
+    ['cod_fee_amount', 'INTEGER NOT NULL DEFAULT 0'],
+    ['internal_notes', 'TEXT'],
+    ['cancellation_reason', 'TEXT'],
+    ['cancelled_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
+    ['created_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
+    ['status_updated_at', "TEXT NOT NULL DEFAULT (datetime('now'))"],
+  ];
+  for (const [column, definition] of addedOrderColumns) {
+    if (!orderColumns.some((entry) => entry.name === column)) {
+      db.exec(`ALTER TABLE orders ADD COLUMN ${column} ${definition}`);
+      log(`Added orders.${column}`);
+    }
+  }
+
+  const orderItemColumns = db.prepare('PRAGMA table_info(order_items)').all();
+  if (!orderItemColumns.some((entry) => entry.name === 'variation')) {
+    db.exec('ALTER TABLE order_items ADD COLUMN variation TEXT');
+    log('Added order_items.variation');
+  }
+
+  db.exec('CREATE INDEX IF NOT EXISTS idx_orders_status_updated ON orders(status, status_updated_at DESC)');
+
+  const upgradeFile = '2026-12-17-upgrade.sql';
+  if (!isImportApplied(db, upgradeFile)) {
+    const upgradePath = path.join(root, 'database', upgradeFile);
+    if (fs.existsSync(upgradePath)) {
+      db.exec('BEGIN IMMEDIATE;');
+      try {
+        db.exec(fs.readFileSync(upgradePath, 'utf8'));
+        db.exec('COMMIT;');
+      } catch (error) {
+        db.exec('ROLLBACK;');
+        throw error;
+      }
+      log(`Applied ${upgradeFile}`);
+    }
+  }
+
   db.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('migrations.sql');
   db.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('idx_products_deleted');
 

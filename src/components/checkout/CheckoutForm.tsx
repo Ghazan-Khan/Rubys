@@ -12,7 +12,14 @@ import {
   TruckIcon,
 } from '@heroicons/react/24/outline';
 import { useCart } from '@/context/CartContext';
-import { PAYMENT_METHODS, PROVINCES, getShippingAmount, getShippingZone } from '@/lib/constants';
+import {
+  COD_FEE,
+  PAYMENT_METHODS,
+  PROVINCES,
+  getPaymentFee,
+  getShippingAmount,
+  getShippingZone,
+} from '@/lib/constants';
 import { formatPKR, isValidEmail, isValidPakistaniPhone } from '@/lib/format';
 import type { PaymentMethod, User } from '@/types';
 
@@ -41,7 +48,8 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
 
   const zone = getShippingZone(province);
   const shipping = getShippingAmount(province, total);
-  const grandTotal = total + shipping;
+  const codFee = getPaymentFee(paymentMethod);
+  const grandTotal = total + shipping + codFee;
 
   const itemCount = useMemo(() => items.reduce((sum, item) => sum + item.quantity, 0), [items]);
 
@@ -53,6 +61,7 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     setError('');
 
     if (!isValidEmail(email)) {
@@ -307,6 +316,12 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
               <span>Shipping · {province}</span>
               <span>{shipping === 0 ? 'Free' : formatPKR(shipping)}</span>
             </div>
+            {codFee > 0 && (
+              <div className="flex justify-between text-charcoal-600">
+                <span>Cash on Delivery Fee</span>
+                <span>{formatPKR(COD_FEE)}</span>
+              </div>
+            )}
             <div className="flex items-baseline justify-between border-t border-gray-100 pt-3">
               <span className="text-sm font-bold text-charcoal-900">Total</span>
               <span className="text-xl font-extrabold text-charcoal-900">{formatPKR(grandTotal)}</span>

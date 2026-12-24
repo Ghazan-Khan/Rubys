@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
-import { createOrder, OrderError } from '@/lib/orders';
-import { PAYMENT_METHODS } from '@/lib/constants';
+import { createOrder, getOrderByNumber, OrderError } from '@/lib/orders';
+import { PAYMENT_METHODS, PROVINCES } from '@/lib/constants';
+import { sendOrderConfirmationEmail } from '@/lib/email';
 import { isValidEmail, isValidPakistaniPhone } from '@/lib/format';
 import type { PaymentMethod } from '@/types';
 
@@ -18,9 +19,10 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
 
   const items = Array.isArray(body.items)
-    ? (body.items as Array<{ productId?: unknown; quantity?: unknown }>).map((item) => ({
+    ? (body.items as Array<{ productId?: unknown; quantity?: unknown; variation?: unknown }>).map((item) => ({
         productId: typeof item?.productId === 'string' ? item.productId : '',
         quantity: Number(item?.quantity),
+        variation: typeof item?.variation === 'string' ? item.variation : null,
       }))
     : [];
 
@@ -49,9 +51,9 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-  if (!addressLine1 || !city || !province) {
+  if (!addressLine1 || !city || !province || !PROVINCES.includes(province)) {
     return NextResponse.json(
-      { success: false, message: 'Please complete your shipping address.' },
+      { success: false, message: 'Please complete your shipping address and choose a valid province.' },
       { status: 400 }
     );
   }
@@ -79,6 +81,14 @@ export async function POST(request: Request) {
       paymentMethod: paymentMethod as PaymentMethod,
       couponCode: couponCode || undefined,
     });
+
+    // Email failures never invalidate a successfully saved order.
+    try {
+      const savedOrder = getOrderByNumber(order.orderNumber);
+      if (savedOrder) await sendOrderConfirmationEmail(savedOrder);
+    } catch (emailError) {
+      console.error('Order confirmation email failed', emailError);
+    }
 
     const response = NextResponse.json({
       success: true,

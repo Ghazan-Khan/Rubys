@@ -28,10 +28,12 @@
     "tailwind-merge": "^2.5.4",
     "zod": "^4.6.6",
     "date-fns": "^4.1.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "nodemailer": "^10.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.9.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "typescript": "^5.6.3",

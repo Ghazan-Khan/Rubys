@@ -89,6 +89,56 @@ function applyMigrations(database: DatabaseSync) {
     database.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('idx_products_deleted');
   }
 
+  // New columns on existing orders are added in code because SQLite cannot
+  // use ADD COLUMN with IF NOT EXISTS.
+  const orderColumns = database
+    .prepare('PRAGMA table_info(orders)')
+    .all() as unknown as Array<{ name: string }>;
+
+  const addedOrderColumns: Array<[string, string]> = [
+    ['cod_fee_amount', 'INTEGER NOT NULL DEFAULT 0'],
+    ['internal_notes', 'TEXT'],
+    ['cancellation_reason', 'TEXT'],
+    ['cancelled_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
+    ['created_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
+    ['status_updated_at', "TEXT NOT NULL DEFAULT (datetime('now'))"],
+  ];
+
+  for (const [column, definition] of addedOrderColumns) {
+    if (!orderColumns.some((entry) => entry.name === column)) {
+      database.exec(`ALTER TABLE orders ADD COLUMN ${column} ${definition}`);
+    }
+  }
+
+  const orderItemColumns = database
+    .prepare('PRAGMA table_info(order_items)')
+    .all() as unknown as Array<{ name: string }>;
+  if (!orderItemColumns.some((entry) => entry.name === 'variation')) {
+    database.exec('ALTER TABLE order_items ADD COLUMN variation TEXT');
+  }
+
+  if (!appliedStatement.get('idx_orders_fulfillment')) {
+    database.exec('CREATE INDEX IF NOT EXISTS idx_orders_status_updated ON orders(status, status_updated_at DESC)');
+    database.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('idx_orders_fulfillment');
+  }
+
+  // Feature upgrade: settings, banners, email logs, fulfillment history,
+  // customer messages and URL redirects. Ledger-gated, additive only.
+  const upgradeFile = '2026-12-17-upgrade.sql';
+  if (!appliedStatement.get(upgradeFile)) {
+    const upgradePath = path.join(process.cwd(), 'database', upgradeFile);
+    if (fs.existsSync(upgradePath)) {
+      database.exec('BEGIN IMMEDIATE;');
+      try {
+        database.exec(fs.readFileSync(upgradePath, 'utf8'));
+        database.exec('COMMIT;');
+      } catch (error) {
+        database.exec('ROLLBACK;');
+        throw error;
+      }
+    }
+  }
+
   for (const file of [
     'beauty-skincare-catalog.sql',
     'clothing-fashion-catalog.sql',

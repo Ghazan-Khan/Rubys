@@ -69,6 +69,13 @@ export const SHIPPING_ZONES: ShippingZone[] = [
 
 export const PROVINCES = SHIPPING_ZONES.map((zone) => zone.province);
 
+/** Server-authoritative Cash on Delivery surcharge (PKR). */
+export const COD_FEE = 100;
+
+export function getPaymentFee(method: PaymentMethod): number {
+  return method === 'cod' ? COD_FEE : 0;
+}
+
 export function getShippingZone(province: string): ShippingZone {
   return SHIPPING_ZONES.find((zone) => zone.province === province) ?? SHIPPING_ZONES[0];
 }

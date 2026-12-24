@@ -9,14 +9,22 @@ import {
   ArrowTopRightOnSquareIcon,
   Bars3Icon,
   ChatBubbleLeftEllipsisIcon,
+  ChatBubbleLeftRightIcon,
+  ClockIcon,
+  Cog6ToothIcon,
   CubeIcon,
   DocumentTextIcon,
+  EnvelopeIcon,
   HomeIcon,
+  PhotoIcon,
+  PlusIcon,
   ShoppingBagIcon,
+  SparklesIcon,
   StarIcon,
   TagIcon,
   TruckIcon,
   UsersIcon,
+  XCircleIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/format';
@@ -34,8 +42,18 @@ interface AdminShellProps {
 
 const NAV = [
   { name: 'Dashboard', href: '/admin', icon: HomeIcon },
+  { name: 'Homepage Banners', href: '/admin/banners', icon: PhotoIcon },
+  { name: 'Featured Products', href: '/admin/featured', icon: StarIcon },
+  { name: 'New Arrivals', href: '/admin/new-arrivals', icon: SparklesIcon },
+  { name: 'Categories', href: '/admin/categories', icon: TagIcon },
   { name: 'Products', href: '/admin/products', icon: CubeIcon },
   { name: 'Orders', href: '/admin/orders', icon: ShoppingBagIcon },
+  { name: 'Order Fulfillment', href: '/admin/fulfillment', icon: ClockIcon },
+  { name: 'Create Order', href: '/admin/orders/new', icon: PlusIcon },
+  { name: 'Cancelled Orders', href: '/admin/orders/cancelled', icon: XCircleIcon },
+  { name: 'Customer Messaging', href: '/admin/customer-messages', icon: ChatBubbleLeftRightIcon },
+  { name: 'Email Notifications', href: '/admin/email-logs', icon: EnvelopeIcon },
+  { name: 'Website Settings', href: '/admin/settings', icon: Cog6ToothIcon },
   { name: 'Customers', href: '/admin/customers', icon: UsersIcon },
   { name: 'Coupons', href: '/admin/coupons', icon: TagIcon },
   { name: 'Reviews', href: '/admin/reviews', icon: StarIcon },
@@ -73,10 +91,6 @@ export default function AdminShell({ user, children }: AdminShellProps) {
             height={52}
             className="h-7 w-auto object-contain"
           />
-          <span className="flex items-baseline font-black tracking-tighter text-lg select-none leading-none">
-            <span className="text-white font-black">Rubys</span>
-            <span className="text-ruby-400 font-black text-sm">.pk</span>
-          </span>
         </Link>
         <span className="rounded bg-ruby-900/60 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ruby-200">
           Admin
@@ -91,10 +105,16 @@ export default function AdminShell({ user, children }: AdminShellProps) {
         </button>
       </div>
 
-      <nav className="flex-1 space-y-1 px-3 py-4" aria-label="Admin navigation">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Admin navigation">
         {NAV.map((item) => {
           const active =
-            item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);
+            item.href === '/admin'
+              ? pathname === '/admin'
+              : item.href === '/admin/orders'
+                ? pathname === '/admin/orders' || /^\/admin\/orders\/RB-/i.test(pathname)
+                : item.href === '/admin/products'
+                  ? pathname === '/admin/products' || /^\/admin\/products\/[^/]+$/.test(pathname)
+                  : pathname === item.href;
           return (
             <Link
               key={item.href}

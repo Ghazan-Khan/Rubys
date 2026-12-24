@@ -1,6 +1,6 @@
 import { all, get, run, transaction } from '@/lib/db';
 import { validateCoupon } from '@/lib/coupons';
-import { getShippingAmount } from '@/lib/constants';
+import { getPaymentFee, getShippingAmount } from '@/lib/constants';
 import { normalizePhone } from '@/lib/format';
 import type { Order, OrderItem, PaymentMethod } from '@/types';
 import { randomInt, randomUUID } from 'node:crypto';
@@ -18,7 +18,7 @@ export class OrderError extends Error {
 
 export interface CreateOrderInput {
   userId?: string | null;
-  items: Array<{ productId: string; quantity: number }>;
+  items: Array<{ productId: string; quantity: number; variation?: string | null }>;
   firstName: string;
   lastName: string;
   email: string;
@@ -31,6 +31,8 @@ export interface CreateOrderInput {
   notes?: string;
   paymentMethod: PaymentMethod;
   couponCode?: string;
+  paymentStatus?: Order['paymentStatus'];
+  createdBy?: string | null;
 }
 
 export interface CreatedOrder {
@@ -59,6 +61,20 @@ export function createOrder(input: CreateOrderInput): CreatedOrder {
     throw new OrderError('Your cart contains too many different items.', 400);
   }
 
+  // Merge duplicate product lines so stock validation happens once per product.
+  const mergedItems = new Map<string, number>();
+  const variations = new Map<string, string | null>();
+  for (const item of input.items) {
+    const productId = String(item.productId || '').trim();
+    const quantity = Math.floor(Number(item.quantity));
+    if (!productId || !Number.isFinite(quantity) || quantity < 1 || quantity > 20) {
+      throw new OrderError('Each item must have a valid quantity between 1 and 20.', 400);
+    }
+    mergedItems.set(productId, (mergedItems.get(productId) ?? 0) + quantity);
+    const variation = typeof item.variation === 'string' ? item.variation.trim().slice(0, 120) : '';
+    if (variation) variations.set(productId, variation);
+  }
+
   return transaction(() => {
     const normalizedPhone = normalizePhone(input.phone);
     const orderId = randomUUID();
@@ -68,6 +84,7 @@ export function createOrder(input: CreateOrderInput): CreatedOrder {
       productName: string;
       productSku: string;
       productEmoji: string | null;
+      variation: string | null;
       quantity: number;
       unitPrice: number;
       totalPrice: number;
@@ -75,16 +92,15 @@ export function createOrder(input: CreateOrderInput): CreatedOrder {
 
     let subtotal = 0;
 
-    for (const item of input.items) {
-      const quantity = Math.floor(Number(item.quantity));
-      if (!Number.isFinite(quantity) || quantity < 1 || quantity > 20) {
-        throw new OrderError('Each item must have a valid quantity between 1 and 20.', 400);
+    for (const [productId, quantity] of mergedItems) {
+      if (quantity > 20) {
+        throw new OrderError('The maximum quantity per product is 20.', 400);
       }
 
       const product = get<Row>(
         `SELECT id, name, sku, price, sale_price, stock_quantity, emoji, is_active
          FROM products WHERE id = ?`,
-        [item.productId]
+        [productId]
       );
 
       if (!product || !Number(product.is_active)) {
@@ -109,6 +125,7 @@ export function createOrder(input: CreateOrderInput): CreatedOrder {
         productName: String(product.name),
         productSku: String(product.sku),
         productEmoji: (product.emoji as string) ?? null,
+        variation: variations.get(productId) ?? null,
         quantity,
         unitPrice: price,
         totalPrice,
@@ -128,19 +145,20 @@ export function createOrder(input: CreateOrderInput): CreatedOrder {
     }
 
     const shippingAmount = getShippingAmount(input.province, subtotal - discountAmount);
-    const totalAmount = Math.max(0, subtotal - discountAmount + shippingAmount);
+    const codFeeAmount = getPaymentFee(input.paymentMethod);
+    const totalAmount = Math.max(0, subtotal - discountAmount + shippingAmount + codFeeAmount);
 
     run(
       `INSERT INTO orders (
         id, order_number, user_id, guest_email, guest_phone, status, payment_method, payment_status,
-        subtotal, discount_amount, shipping_amount, tax_amount, total_amount, coupon_code,
+        subtotal, discount_amount, shipping_amount, cod_fee_amount, tax_amount, total_amount, coupon_code,
         shipping_full_name, shipping_phone, shipping_address_line1, shipping_address_line2,
-        shipping_city, shipping_province, shipping_postal_code, notes
+        shipping_city, shipping_province, shipping_postal_code, notes, created_by, status_updated_at
       ) VALUES (
-        ?, ?, ?, ?, ?, 'pending', ?, 'pending',
-        ?, ?, ?, 0, ?, ?,
+        ?, ?, ?, ?, ?, 'pending', ?, ?,
+        ?, ?, ?, ?, 0, ?, ?,
         ?, ?, ?, ?,
-        ?, ?, ?, ?
+        ?, ?, ?, ?, ?, datetime('now')
       )`,
       [
         orderId,
@@ -149,9 +167,11 @@ export function createOrder(input: CreateOrderInput): CreatedOrder {
         input.email.trim().toLowerCase(),
         normalizedPhone,
         input.paymentMethod,
+        input.paymentStatus ?? 'pending',
         subtotal,
         discountAmount,
         shippingAmount,
+        codFeeAmount,
         totalAmount,
         couponCode,
         `${input.firstName.trim()} ${input.lastName.trim()}`.trim(),
@@ -162,6 +182,7 @@ export function createOrder(input: CreateOrderInput): CreatedOrder {
         input.province.trim(),
         input.postalCode?.trim() || null,
         input.notes?.trim() || null,
+        input.createdBy ?? null,
       ]
     );
 
@@ -169,8 +190,8 @@ export function createOrder(input: CreateOrderInput): CreatedOrder {
       run(
         `INSERT INTO order_items (
           id, order_id, product_id, product_name, product_sku, product_emoji,
-          quantity, unit_price, total_price
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          variation, quantity, unit_price, total_price
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           randomUUID(),
           orderId,
@@ -178,6 +199,7 @@ export function createOrder(input: CreateOrderInput): CreatedOrder {
           item.productName,
           item.productSku,
           item.productEmoji,
+          item.variation,
           item.quantity,
           item.unitPrice,
           item.totalPrice,
@@ -207,6 +229,7 @@ function mapOrderItem(row: Row): OrderItem {
     productName: String(row.product_name),
     productSku: String(row.product_sku),
     productEmoji: (row.product_emoji as string) ?? null,
+    variation: (row.variation as string) ?? null,
     quantity: Number(row.quantity),
     unitPrice: Number(row.unit_price),
     totalPrice: Number(row.total_price),
@@ -226,6 +249,7 @@ export function mapOrder(row: Row, items: OrderItem[] = []): Order {
     subtotal: Number(row.subtotal),
     discountAmount: Number(row.discount_amount),
     shippingAmount: Number(row.shipping_amount),
+    codFeeAmount: Number(row.cod_fee_amount ?? 0),
     taxAmount: Number(row.tax_amount),
     totalAmount: Number(row.total_amount),
     couponCode: (row.coupon_code as string) ?? null,
@@ -237,11 +261,16 @@ export function mapOrder(row: Row, items: OrderItem[] = []): Order {
     shippingProvince: String(row.shipping_province),
     shippingPostalCode: (row.shipping_postal_code as string) ?? null,
     notes: (row.notes as string) ?? null,
+    internalNotes: (row.internal_notes as string) ?? null,
     trackingNumber: (row.tracking_number as string) ?? null,
     courierName: (row.courier_name as string) ?? null,
     dispatchedAt: (row.dispatched_at as string) ?? null,
     deliveredAt: (row.delivered_at as string) ?? null,
     cancelledAt: (row.cancelled_at as string) ?? null,
+    cancellationReason: (row.cancellation_reason as string) ?? null,
+    createdBy: (row.created_by as string) ?? null,
+    cancelledBy: (row.cancelled_by as string) ?? null,
+    statusUpdatedAt: String(row.status_updated_at ?? row.created_at),
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
     items,

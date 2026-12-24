@@ -9,7 +9,7 @@ interface BlogManagerProps {
   initialPosts: AdminBlogPost[];
 }
 
-const CATEGORIES = ['Clothing & Fashion', 'Beauty & Skincare', 'Bags & Accessories', 'Jewellery & Watches', 'Shoes & Footwear', 'Lifestyle & Personal Care', 'Buying Guides'];
+const CATEGORIES = ['Clothing & Fashion', 'Beauty & Skincare', 'Bags & Accessories', 'Jewellery & Watches', 'Shoes & Footwear', 'Undergarments', 'Buying Guides'];
 const EMOJIS = ['👗', '💄', '👜', '✨', '👠', '🌸', '🧴', '🎀', '💎', '💅', '🛍️', '📝'];
 
 export default function BlogManager({ initialPosts }: BlogManagerProps) {

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import PageHero from '@/components/ui/PageHero';
 import ProductResults from '@/components/product/ProductResults';
 import { countProducts, getCategories, getCategoryBySlug, getProducts } from '@/lib/products';
+import { get } from '@/lib/db';
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -32,7 +33,12 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params;
   const category = getCategoryBySlug(slug);
-  if (!category) notFound();
+  if (!category) {
+    const oldPath = `/category/${slug}`;
+    const redirectRow = get<{ to_path: string }>('SELECT to_path FROM url_redirects WHERE from_path = ?', [oldPath]);
+    if (redirectRow?.to_path && redirectRow.to_path !== oldPath) redirect(redirectRow.to_path);
+    notFound();
+  }
 
   const queryParams = await searchParams;
   const query = first(queryParams.q)?.trim() || '';

@@ -44,6 +44,58 @@ export interface AdminProduct extends Product {
   updatedAt: string;
 }
 
+export interface Banner {
+  id: string;
+  slot: string;
+  title: string | null;
+  subtitle: string | null;
+  ctaLabel: string | null;
+  destinationUrl: string | null;
+  imageUrl: string | null;
+  mobileImageUrl: string | null;
+  altText: string | null;
+  isActive: boolean;
+  updatedAt: string;
+}
+
+export interface HomeContentSettings {
+  metaTitle: string;
+  metaDescription: string;
+  featuredLimit: number;
+  featuredProductIds: string[];
+  newArrivalsEnabled: boolean;
+  newArrivalsMode: 'automatic' | 'manual';
+  newArrivalsLimit: number;
+  newArrivalProductIds: string[];
+}
+
+export interface EmailLog {
+  id: string;
+  eventKey: string | null;
+  toEmail: string;
+  subject: string;
+  template: string | null;
+  status: 'queued' | 'sent' | 'failed';
+  error: string | null;
+  relatedOrderId: string | null;
+  attempts: number;
+  sentAt: string | null;
+  createdAt: string;
+}
+
+export interface CustomerMessage {
+  id: string;
+  userId: string | null;
+  orderId: string | null;
+  toEmail: string;
+  subject: string;
+  body: string;
+  status: 'queued' | 'sent' | 'failed';
+  error: string | null;
+  sentAt: string | null;
+  createdAt: string;
+}
+
 export interface MediaAsset {
   id: string;
   url: string;
@@ -127,6 +179,7 @@ export interface OrderItem {
   productName: string;
   productSku: string;
   productEmoji: string | null;
+  variation: string | null;
   quantity: number;
   unitPrice: number;
   totalPrice: number;
@@ -157,6 +210,7 @@ export interface Order {
   subtotal: number;
   discountAmount: number;
   shippingAmount: number;
+  codFeeAmount: number;
   taxAmount: number;
   totalAmount: number;
   couponCode: string | null;
@@ -168,11 +222,16 @@ export interface Order {
   shippingProvince: string;
   shippingPostalCode: string | null;
   notes: string | null;
+  internalNotes: string | null;
   trackingNumber: string | null;
   courierName: string | null;
   dispatchedAt: string | null;
   deliveredAt: string | null;
   cancelledAt: string | null;
+  cancellationReason: string | null;
+  createdBy: string | null;
+  cancelledBy: string | null;
+  statusUpdatedAt: string;
   createdAt: string;
   updatedAt: string;
   items?: OrderItem[];

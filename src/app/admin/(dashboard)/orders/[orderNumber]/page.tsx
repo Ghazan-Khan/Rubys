@@ -3,7 +3,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import OrderStatusBadge from '@/components/orders/OrderStatusBadge';
+import OrderManagementForm from '@/components/admin/OrderManagementForm';
+import CustomerMessageForm from '@/components/admin/CustomerMessageForm';
 import { getOrderByNumber } from '@/lib/orders';
+import { listOrderStatusHistory } from '@/lib/order-management';
 import { PAYMENT_METHODS } from '@/lib/constants';
 import { formatDateTime, formatPKR } from '@/lib/format';
 
@@ -16,6 +19,7 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
   const order = getOrderByNumber(orderNumber);
   if (!order) notFound();
 
+  const history = listOrderStatusHistory(order.orderNumber);
   const payment = PAYMENT_METHODS.find((item) => item.id === order.paymentMethod);
   const itemCount = order.items?.reduce((sum, item) => sum + item.quantity, 0) || 0;
 
@@ -32,6 +36,12 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-extrabold tracking-tight text-charcoal-900">{order.orderNumber}</h1>
           <OrderStatusBadge status={order.status} />
+          <Link
+            href={`/admin/customer-messages?email=${encodeURIComponent(order.guestEmail || '')}&order=${encodeURIComponent(order.orderNumber)}`}
+            className="inline-flex items-center rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-charcoal-700 transition hover:border-ruby-200 hover:text-ruby-600"
+          >
+            Message customer
+          </Link>
         </div>
         <p className="mt-1 text-sm text-charcoal-500">
           Placed {formatDateTime(order.createdAt)} · {itemCount} item{itemCount === 1 ? '' : 's'} ·{' '}
@@ -64,7 +74,14 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
                           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-50 text-base">
                             {item.productEmoji || '📦'}
                           </span>
-                          <span className="font-medium text-charcoal-800">{item.productName}</span>
+                          <span>
+                            <span className="font-medium text-charcoal-800">{item.productName}</span>
+                            {item.variation && (
+                              <span className="mt-0.5 block text-[10px] text-charcoal-500">
+                                Variation: {item.variation}
+                              </span>
+                            )}
+                          </span>
                         </div>
                       </td>
                       <td className="px-3 py-3 text-[11px] text-charcoal-500">{item.productSku}</td>
@@ -97,6 +114,12 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
                   <dt className="text-charcoal-500">Shipping</dt>
                   <dd className="font-medium text-charcoal-900">{formatPKR(order.shippingAmount)}</dd>
                 </div>
+                {order.codFeeAmount > 0 && (
+                  <div className="flex justify-between gap-6">
+                    <dt className="text-charcoal-500">Cash on Delivery Fee</dt>
+                    <dd className="font-medium text-charcoal-900">{formatPKR(order.codFeeAmount)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-6 border-t border-gray-100 pt-2">
                   <dt className="font-semibold text-charcoal-900">Total</dt>
                   <dd className="text-base font-extrabold text-charcoal-900">{formatPKR(order.totalAmount)}</dd>
@@ -150,8 +173,16 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
             </dl>
           </section>
 
+          <OrderManagementForm order={order} history={history} />
+
+          <CustomerMessageForm
+            orderNumber={order.orderNumber}
+            customerEmail={order.guestEmail}
+            customerName={order.shippingFullName}
+          />
+
           <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <h2 className="text-sm font-bold text-charcoal-900">Tracking</h2>
+            <h2 className="text-sm font-bold text-charcoal-900">Tracking history</h2>
             <dl className="mt-3 space-y-2 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="text-charcoal-500">Courier</dt>
@@ -169,6 +200,16 @@ export default async function AdminOrderDetailPage({ params }: { params: Params 
                 <dt className="text-charcoal-500">Delivered</dt>
                 <dd className="text-charcoal-700">{order.deliveredAt ? formatDateTime(order.deliveredAt) : '—'}</dd>
               </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-charcoal-500">Status updated</dt>
+                <dd className="text-charcoal-700">{formatDateTime(order.statusUpdatedAt)}</dd>
+              </div>
+              {order.cancellationReason && (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-charcoal-500">Cancellation reason</dt>
+                  <dd className="text-right text-charcoal-700">{order.cancellationReason}</dd>
+                </div>
+              )}
             </dl>
           </section>
         </div>

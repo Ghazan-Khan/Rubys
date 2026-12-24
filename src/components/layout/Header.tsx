@@ -62,12 +62,8 @@ export default function Header({ categories, user }: HeaderProps) {
                 width={160}
                 height={82}
                 priority
-                className="h-10 sm:h-12 w-auto object-contain drop-shadow-sm transition-opacity group-hover:opacity-95"
+                className="h-10 w-auto object-contain transition-opacity group-hover:opacity-95 sm:h-12"
               />
-              <span className="flex items-baseline font-black tracking-tighter text-2xl sm:text-3xl select-none leading-none drop-shadow-sm">
-                <span className="text-charcoal-950 font-black">Rubys</span>
-                <span className="text-ruby-600 font-black text-xl sm:text-2xl">.pk</span>
-              </span>
             </Link>
 
             <form action="/shop" className="hidden max-w-xl flex-1 md:flex">
@@ -228,10 +224,6 @@ export default function Header({ categories, user }: HeaderProps) {
                 height={56}
                 className="h-8 w-auto object-contain"
               />
-              <span className="flex items-baseline font-black tracking-tighter text-xl select-none leading-none drop-shadow-sm">
-                <span className="text-charcoal-950 font-black">Rubys</span>
-                <span className="text-ruby-600 font-black text-base">.pk</span>
-              </span>
             </div>
             <span className="text-[11px] font-semibold uppercase tracking-wider text-ruby-700">Women's Boutique</span>
           </div>

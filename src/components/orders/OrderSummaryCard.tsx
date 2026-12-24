@@ -26,6 +26,9 @@ export default function OrderSummaryCard({ order }: { order: Order }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-charcoal-800">{item.productName}</p>
+                {item.variation && (
+                  <p className="mt-0.5 text-[10px] text-charcoal-500">Variation: {item.variation}</p>
+                )}
                 <p className="mt-0.5 text-[10px] text-charcoal-400">
                   Qty {item.quantity} · {formatPKR(item.unitPrice)} each
                 </p>
@@ -50,6 +53,12 @@ export default function OrderSummaryCard({ order }: { order: Order }) {
             <span>Shipping</span>
             <span>{order.shippingAmount === 0 ? 'Free' : formatPKR(order.shippingAmount)}</span>
           </div>
+          {order.codFeeAmount > 0 && (
+            <div className="flex justify-between text-charcoal-600">
+              <span>Cash on Delivery Fee</span>
+              <span>{formatPKR(order.codFeeAmount)}</span>
+            </div>
+          )}
           <div className="flex items-baseline justify-between border-t border-gray-100 pt-3">
             <span className="text-sm font-bold text-charcoal-900">Total</span>
             <span className="text-lg font-extrabold text-charcoal-900">{formatPKR(order.totalAmount)}</span>
