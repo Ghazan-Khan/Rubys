@@ -56,15 +56,20 @@ const PRODUCT_SELECT = `
 `;
 
 export function getCategories(): Category[] {
-  const rows = all<Row>(`
-    SELECT c.*, COUNT(p.id) AS product_count
-    FROM categories c
-    LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1 AND p.deleted_at IS NULL
-    WHERE c.is_active = 1
-    GROUP BY c.id
-    ORDER BY c.sort_order ASC, c.name ASC
-  `);
-  return rows.map(mapCategory);
+  try {
+    const rows = all<Row>(`
+      SELECT c.*, COUNT(p.id) AS product_count
+      FROM categories c
+      LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1 AND p.deleted_at IS NULL
+      WHERE c.is_active = 1
+      GROUP BY c.id
+      ORDER BY c.sort_order ASC, c.name ASC
+    `);
+    return rows.map(mapCategory);
+  } catch (error) {
+    console.error('Unable to read categories; using empty navigation.', error);
+    return [];
+  }
 }
 
 export function getCategoryBySlug(slug: string): Category | null {

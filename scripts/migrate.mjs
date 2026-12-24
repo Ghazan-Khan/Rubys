@@ -44,4 +44,25 @@ console.log(
   `Existing data preserved: ${counts.products} products, ${counts.users} users, ` +
   `${counts.orders} orders, ${counts.media} media files.`
 );
+
+const requiredTables = [
+  'products',
+  'categories',
+  'orders',
+  'site_settings',
+  'home_banners',
+  'email_logs',
+  'order_status_history',
+  'customer_messages',
+  'url_redirects',
+];
+const missingTables = requiredTables.filter(
+  (name) => !db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+);
+if (missingTables.length > 0) {
+  console.error(`Missing required tables: ${missingTables.join(', ')}`);
+  process.exitCode = 1;
+} else {
+  console.log('All required tables are present.');
+}
 db.close();

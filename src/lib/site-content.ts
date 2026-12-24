@@ -41,7 +41,12 @@ function mapBanner(row: Record<string, unknown>): Banner {
 }
 
 export function getSiteSettings(): HomeContentSettings {
-  const rows = all<{ key: string; value: string }>('SELECT key, value FROM site_settings');
+  let rows: Array<{ key: string; value: string }> = [];
+  try {
+    rows = all<{ key: string; value: string }>('SELECT key, value FROM site_settings');
+  } catch (error) {
+    console.error('Unable to read site_settings; using defaults.', error);
+  }
   const map = new Map(rows.map((row) => [row.key, row.value]));
   return {
     metaTitle: map.get('meta_title') || DEFAULT_META_TITLE,
@@ -107,15 +112,25 @@ export function getHomeNewArrivals(): Product[] {
 }
 
 export function getActiveBanner(slot: string): Banner | null {
-  const row = get<Record<string, unknown>>(
-    'SELECT * FROM home_banners WHERE slot = ? AND is_active = 1',
-    [slot]
-  );
-  return row ? mapBanner(row) : null;
+  try {
+    const row = get<Record<string, unknown>>(
+      'SELECT * FROM home_banners WHERE slot = ? AND is_active = 1',
+      [slot]
+    );
+    return row ? mapBanner(row) : null;
+  } catch (error) {
+    console.error('Unable to read home_banners; hiding banner.', error);
+    return null;
+  }
 }
 
 export function listBanners(): Banner[] {
-  return all<Record<string, unknown>>('SELECT * FROM home_banners ORDER BY slot').map(mapBanner);
+  try {
+    return all<Record<string, unknown>>('SELECT * FROM home_banners ORDER BY slot').map(mapBanner);
+  } catch (error) {
+    console.error('Unable to read home_banners; returning empty list.', error);
+    return [];
+  }
 }
 
 export interface BannerInput {

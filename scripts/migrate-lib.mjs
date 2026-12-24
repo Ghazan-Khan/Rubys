@@ -29,15 +29,6 @@ export function runMigrations(db, { log = () => {} } = {}) {
     );
   `);
 
-  const migrationsPath = path.join(root, 'database', 'migrations.sql');
-
-  // Gate with the ledger like the app does: migrations.sql uses
-  // INSERT OR REPLACE on categories, so re-running it would undo the
-  // Undergarments rename and any admin edits on every migrate.
-  if (fs.existsSync(migrationsPath) && !isImportApplied(db, 'migrations.sql')) {
-    db.exec(fs.readFileSync(migrationsPath, 'utf8'));
-  }
-
   const columns = db.prepare('PRAGMA table_info(products)').all();
   if (columns.length === 0) {
     throw new Error('The products table does not exist. Run `npm run db:init` first.');
@@ -74,8 +65,36 @@ export function runMigrations(db, { log = () => {} } = {}) {
 
   db.exec('CREATE INDEX IF NOT EXISTS idx_orders_status_updated ON orders(status, status_updated_at DESC)');
 
+  // Current schema is idempotent; re-running it heals missing feature tables
+  // on existing databases even if the applied_imports ledger is out of sync.
+  const schemaPath = path.join(root, 'database.sql');
+  if (fs.existsSync(schemaPath)) {
+    db.exec(fs.readFileSync(schemaPath, 'utf8'));
+  }
+
+  // Gate with the ledger like the app does: migrations.sql uses
+  // INSERT OR REPLACE on categories, so re-running it would undo the
+  // Undergarments rename and any admin edits on every migrate.
+  const migrationsPath = path.join(root, 'database', 'migrations.sql');
+  if (fs.existsSync(migrationsPath) && !isImportApplied(db, 'migrations.sql')) {
+    db.exec(fs.readFileSync(migrationsPath, 'utf8'));
+  }
+
   const upgradeFile = '2026-12-17-upgrade.sql';
-  if (!isImportApplied(db, upgradeFile)) {
+  const upgradeTables = [
+    'site_settings',
+    'home_banners',
+    'order_status_history',
+    'email_logs',
+    'customer_messages',
+    'url_redirects',
+  ];
+  const missingTables = upgradeTables.filter(
+    (name) =>
+      !db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = ?").get(name)
+  );
+
+  if (!isImportApplied(db, upgradeFile) || missingTables.length > 0) {
     const upgradePath = path.join(root, 'database', upgradeFile);
     if (fs.existsSync(upgradePath)) {
       db.exec('BEGIN IMMEDIATE;');

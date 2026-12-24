@@ -37,16 +37,30 @@ function getDb(): DatabaseSync {
   return database;
 }
 
+function hasTable(database: DatabaseSync, name: string): boolean {
+  return Boolean(
+    database
+      .prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = ?")
+      .get(name)
+  );
+}
+
+function columnNames(database: DatabaseSync, table: string): string[] {
+  return (
+    database.prepare(`PRAGMA table_info(${table})`).all() as unknown as Array<{ name: string }>
+  ).map((column) => column.name);
+}
+
 /**
  * Additive, idempotent migrations for existing databases.
  * Keeps the admin dashboard deployable without ever resetting data.
+ *
+ * Order matters: columns referenced by migration SQL files must be added
+ * before those files execute, otherwise an older production database fails
+ * with `no such column` on the first request after a deploy.
  */
 function applyMigrations(database: DatabaseSync) {
-  const hasAppliedTable = database
-    .prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'applied_imports'")
-    .get();
-
-  if (!hasAppliedTable) {
+  if (!hasTable(database, 'applied_imports')) {
     database.exec(`
       CREATE TABLE IF NOT EXISTS applied_imports (
         name        TEXT PRIMARY KEY,
@@ -56,6 +70,57 @@ function applyMigrations(database: DatabaseSync) {
   }
 
   const appliedStatement = database.prepare('SELECT 1 AS ok FROM applied_imports WHERE name = ?');
+
+  const columns = columnNames(database, 'products');
+  if (columns.length === 0) {
+    throw new Error('The products table does not exist. Run `npm run db:init` first.');
+  }
+
+  if (!columns.includes('deleted_at')) {
+    database.exec('ALTER TABLE products ADD COLUMN deleted_at TEXT');
+  }
+
+  if (!appliedStatement.get('idx_products_deleted')) {
+    database.exec('CREATE INDEX IF NOT EXISTS idx_products_deleted ON products(deleted_at)');
+    database.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('idx_products_deleted');
+  }
+
+  // New columns on existing orders are added in code because SQLite cannot
+  // use ADD COLUMN with IF NOT EXISTS.
+  const orderColumns = columnNames(database, 'orders');
+
+  const addedOrderColumns: Array<[string, string]> = [
+    ['cod_fee_amount', 'INTEGER NOT NULL DEFAULT 0'],
+    ['internal_notes', 'TEXT'],
+    ['cancellation_reason', 'TEXT'],
+    ['cancelled_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
+    ['created_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
+    ['status_updated_at', "TEXT NOT NULL DEFAULT (datetime('now'))"],
+  ];
+
+  for (const [column, definition] of addedOrderColumns) {
+    if (!orderColumns.includes(column)) {
+      database.exec(`ALTER TABLE orders ADD COLUMN ${column} ${definition}`);
+    }
+  }
+
+  const orderItemColumns = columnNames(database, 'order_items');
+  if (!orderItemColumns.includes('variation')) {
+    database.exec('ALTER TABLE order_items ADD COLUMN variation TEXT');
+  }
+
+  if (!appliedStatement.get('idx_orders_fulfillment')) {
+    database.exec('CREATE INDEX IF NOT EXISTS idx_orders_status_updated ON orders(status, status_updated_at DESC)');
+    database.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('idx_orders_fulfillment');
+  }
+
+  // Re-running the current schema is fully idempotent (CREATE TABLE IF NOT
+  // EXISTS / INSERT OR IGNORE). It heals any missing feature table on an
+  // existing database even when the applied_imports ledger is out of sync.
+  const schemaPath = path.join(process.cwd(), 'database.sql');
+  if (fs.existsSync(schemaPath)) {
+    database.exec(fs.readFileSync(schemaPath, 'utf8'));
+  }
 
   const migrationsPath = path.join(process.cwd(), 'database', 'migrations.sql');
   if (fs.existsSync(migrationsPath) && !appliedStatement.get('migrations.sql')) {
@@ -72,60 +137,22 @@ function applyMigrations(database: DatabaseSync) {
     }
   }
 
-  const columns = database
-    .prepare('PRAGMA table_info(products)')
-    .all() as unknown as Array<{ name: string }>;
-
-  if (columns.length === 0) {
-    throw new Error('The products table does not exist. Run `npm run db:init` first.');
-  }
-
-  if (!columns.some((column) => column.name === 'deleted_at')) {
-    database.exec('ALTER TABLE products ADD COLUMN deleted_at TEXT');
-  }
-
-  if (!appliedStatement.get('idx_products_deleted')) {
-    database.exec('CREATE INDEX IF NOT EXISTS idx_products_deleted ON products(deleted_at)');
-    database.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('idx_products_deleted');
-  }
-
-  // New columns on existing orders are added in code because SQLite cannot
-  // use ADD COLUMN with IF NOT EXISTS.
-  const orderColumns = database
-    .prepare('PRAGMA table_info(orders)')
-    .all() as unknown as Array<{ name: string }>;
-
-  const addedOrderColumns: Array<[string, string]> = [
-    ['cod_fee_amount', 'INTEGER NOT NULL DEFAULT 0'],
-    ['internal_notes', 'TEXT'],
-    ['cancellation_reason', 'TEXT'],
-    ['cancelled_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
-    ['created_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
-    ['status_updated_at', "TEXT NOT NULL DEFAULT (datetime('now'))"],
-  ];
-
-  for (const [column, definition] of addedOrderColumns) {
-    if (!orderColumns.some((entry) => entry.name === column)) {
-      database.exec(`ALTER TABLE orders ADD COLUMN ${column} ${definition}`);
-    }
-  }
-
-  const orderItemColumns = database
-    .prepare('PRAGMA table_info(order_items)')
-    .all() as unknown as Array<{ name: string }>;
-  if (!orderItemColumns.some((entry) => entry.name === 'variation')) {
-    database.exec('ALTER TABLE order_items ADD COLUMN variation TEXT');
-  }
-
-  if (!appliedStatement.get('idx_orders_fulfillment')) {
-    database.exec('CREATE INDEX IF NOT EXISTS idx_orders_status_updated ON orders(status, status_updated_at DESC)');
-    database.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('idx_orders_fulfillment');
-  }
-
   // Feature upgrade: settings, banners, email logs, fulfillment history,
-  // customer messages and URL redirects. Ledger-gated, additive only.
+  // customer messages and URL redirects. Ledger-gated, additive only, and
+  // re-applied if any of its tables are still missing.
   const upgradeFile = '2026-12-17-upgrade.sql';
-  if (!appliedStatement.get(upgradeFile)) {
+  const upgradeTables = [
+    'site_settings',
+    'home_banners',
+    'order_status_history',
+    'email_logs',
+    'customer_messages',
+    'url_redirects',
+  ];
+  const needsUpgrade =
+    !appliedStatement.get(upgradeFile) || upgradeTables.some((table) => !hasTable(database, table));
+
+  if (needsUpgrade) {
     const upgradePath = path.join(process.cwd(), 'database', upgradeFile);
     if (fs.existsSync(upgradePath)) {
       database.exec('BEGIN IMMEDIATE;');
