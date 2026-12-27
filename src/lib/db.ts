@@ -4,14 +4,45 @@ import path from 'node:path';
 
 type SqlValue = string | number | bigint | null | Uint8Array;
 
-const databasePath = path.resolve(
-  process.cwd(),
-  process.env.DATABASE_PATH || path.join('data', 'rubys.db')
-);
-
 const globalForDb = globalThis as unknown as { __rubysDb?: DatabaseSync };
 
 let databaseInstance: DatabaseSync | undefined;
+
+/**
+ * Locate the project root that holds database.sql and the database/ folder.
+ * Hostinger may launch `next start` from a parent directory, so relying on
+ * process.cwd() alone can silently skip schema files on a cold start.
+ */
+function findProjectRoot(): string {
+  let current = process.cwd();
+  for (;;) {
+    if (
+      fs.existsSync(path.join(current, 'database.sql')) &&
+      fs.existsSync(path.join(current, 'package.json'))
+    ) {
+      return current;
+    }
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return process.cwd();
+}
+
+const projectRoot = findProjectRoot();
+
+function resolveDatabasePaths(): string[] {
+  const configured = process.env.DATABASE_PATH?.trim();
+  const paths: string[] = [];
+
+  if (configured) {
+    paths.push(path.isAbsolute(configured) ? configured : path.resolve(process.cwd(), configured));
+  }
+  paths.push(path.join(projectRoot, 'data', 'rubys.db'));
+
+  // Preserve order and remove duplicates.
+  return [...new Set(paths)];
+}
 
 /**
  * Open the database only when a query is actually executed.
@@ -31,9 +62,7 @@ function getDb(): DatabaseSync {
 
   const database = openDatabase();
   databaseInstance = database;
-  if (process.env.NODE_ENV !== 'production') {
-    globalForDb.__rubysDb = database;
-  }
+  globalForDb.__rubysDb = database;
   return database;
 }
 
@@ -51,6 +80,12 @@ function columnNames(database: DatabaseSync, table: string): string[] {
   ).map((column) => column.name);
 }
 
+function runSqlFile(database: DatabaseSync, root: string, relativePath: string) {
+  const fullPath = path.join(root, relativePath);
+  if (!fs.existsSync(fullPath)) return;
+  database.exec(fs.readFileSync(fullPath, 'utf8'));
+}
+
 /**
  * Additive, idempotent migrations for existing databases.
  * Keeps the admin dashboard deployable without ever resetting data.
@@ -60,16 +95,16 @@ function columnNames(database: DatabaseSync, table: string): string[] {
  * with `no such column` on the first request after a deploy.
  */
 function applyMigrations(database: DatabaseSync) {
-  if (!hasTable(database, 'applied_imports')) {
-    database.exec(`
-      CREATE TABLE IF NOT EXISTS applied_imports (
-        name        TEXT PRIMARY KEY,
-        applied_at  TEXT NOT NULL DEFAULT (datetime('now'))
-      );
-    `);
-  }
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS applied_imports (
+      name        TEXT PRIMARY KEY,
+      applied_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
 
   const appliedStatement = database.prepare('SELECT 1 AS ok FROM applied_imports WHERE name = ?');
+  const markApplied = (name: string) =>
+    database.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run(name);
 
   const columns = columnNames(database, 'products');
   if (columns.length === 0) {
@@ -79,10 +114,9 @@ function applyMigrations(database: DatabaseSync) {
   if (!columns.includes('deleted_at')) {
     database.exec('ALTER TABLE products ADD COLUMN deleted_at TEXT');
   }
-
   if (!appliedStatement.get('idx_products_deleted')) {
     database.exec('CREATE INDEX IF NOT EXISTS idx_products_deleted ON products(deleted_at)');
-    database.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('idx_products_deleted');
+    markApplied('idx_products_deleted');
   }
 
   // New columns on existing orders are added in code because SQLite cannot
@@ -111,29 +145,44 @@ function applyMigrations(database: DatabaseSync) {
 
   if (!appliedStatement.get('idx_orders_fulfillment')) {
     database.exec('CREATE INDEX IF NOT EXISTS idx_orders_status_updated ON orders(status, status_updated_at DESC)');
-    database.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('idx_orders_fulfillment');
+    markApplied('idx_orders_fulfillment');
   }
 
   // Re-running the current schema is fully idempotent (CREATE TABLE IF NOT
   // EXISTS / INSERT OR IGNORE). It heals any missing feature table on an
-  // existing database even when the applied_imports ledger is out of sync.
-  const schemaPath = path.join(process.cwd(), 'database.sql');
-  if (fs.existsSync(schemaPath)) {
-    database.exec(fs.readFileSync(schemaPath, 'utf8'));
+  // existing database even when the applied_imports ledger is out of sync,
+  // while the ledger avoids repeat writes on every production process start.
+  const currentSchemaMarker = 'current-schema';
+  const featureTables = [
+    'site_settings',
+    'home_banners',
+    'order_status_history',
+    'email_logs',
+    'customer_messages',
+    'url_redirects',
+  ];
+  if (
+    !appliedStatement.get(currentSchemaMarker) ||
+    featureTables.some((table) => !hasTable(database, table))
+  ) {
+    runSqlFile(database, projectRoot, 'database.sql');
+    markApplied(currentSchemaMarker);
   }
 
-  const migrationsPath = path.join(process.cwd(), 'database', 'migrations.sql');
-  if (fs.existsSync(migrationsPath) && !appliedStatement.get('migrations.sql')) {
+  // PRAGMA foreign_keys cannot be toggled inside a transaction, so disable it
+  // before BEGIN IMMEDIATE when applying legacy migration SQL.
+  if (fs.existsSync(path.join(projectRoot, 'database', 'migrations.sql')) && !appliedStatement.get('migrations.sql')) {
+    database.exec('PRAGMA foreign_keys = OFF;');
     database.exec('BEGIN IMMEDIATE;');
     try {
-      database.exec('PRAGMA foreign_keys = OFF;');
-      database.exec(fs.readFileSync(migrationsPath, 'utf8'));
-      database.exec('PRAGMA foreign_keys = ON;');
-      database.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run('migrations.sql');
+      runSqlFile(database, projectRoot, 'database/migrations.sql');
+      markApplied('migrations.sql');
       database.exec('COMMIT;');
     } catch (err) {
       database.exec('ROLLBACK;');
       throw err;
+    } finally {
+      database.exec('PRAGMA foreign_keys = ON;');
     }
   }
 
@@ -152,17 +201,15 @@ function applyMigrations(database: DatabaseSync) {
   const needsUpgrade =
     !appliedStatement.get(upgradeFile) || upgradeTables.some((table) => !hasTable(database, table));
 
-  if (needsUpgrade) {
-    const upgradePath = path.join(process.cwd(), 'database', upgradeFile);
-    if (fs.existsSync(upgradePath)) {
-      database.exec('BEGIN IMMEDIATE;');
-      try {
-        database.exec(fs.readFileSync(upgradePath, 'utf8'));
-        database.exec('COMMIT;');
-      } catch (error) {
-        database.exec('ROLLBACK;');
-        throw error;
-      }
+  if (needsUpgrade && fs.existsSync(path.join(projectRoot, 'database', upgradeFile))) {
+    database.exec('BEGIN IMMEDIATE;');
+    try {
+      runSqlFile(database, projectRoot, `database/${upgradeFile}`);
+      markApplied(upgradeFile);
+      database.exec('COMMIT;');
+    } catch (error) {
+      database.exec('ROLLBACK;');
+      throw error;
     }
   }
 
@@ -175,13 +222,12 @@ function applyMigrations(database: DatabaseSync) {
     'lifestyle-personal-catalog.sql',
   ]) {
     if (appliedStatement.get(file)) continue;
-
-    const catalogPath = path.join(process.cwd(), 'database', file);
-    if (!fs.existsSync(catalogPath)) continue;
+    if (!fs.existsSync(path.join(projectRoot, 'database', file))) continue;
 
     database.exec('BEGIN IMMEDIATE;');
     try {
-      database.exec(fs.readFileSync(catalogPath, 'utf8'));
+      runSqlFile(database, projectRoot, `database/${file}`);
+      markApplied(file);
       database.exec('COMMIT;');
     } catch (error) {
       database.exec('ROLLBACK;');
@@ -190,34 +236,56 @@ function applyMigrations(database: DatabaseSync) {
   }
 }
 
-function openDatabase(): DatabaseSync {
-  fs.mkdirSync(path.dirname(databasePath), { recursive: true });
-  const database = new DatabaseSync(databasePath);
-
+function initializeDatabase(database: DatabaseSync) {
   database.exec('PRAGMA foreign_keys = ON;');
   database.exec('PRAGMA journal_mode = WAL;');
   database.exec('PRAGMA busy_timeout = 30000;');
 
-  const hasSchema = database
-    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'products'")
-    .get();
-
+  const hasSchema = hasTable(database, 'products');
   if (!hasSchema) {
-    const schemaPath = path.join(process.cwd(), 'database.sql');
-    const seedPath = path.join(process.cwd(), 'database', 'seed.sql');
     database.exec('PRAGMA foreign_keys = OFF;');
-    if (fs.existsSync(schemaPath)) {
-      database.exec(fs.readFileSync(schemaPath, 'utf8'));
+    try {
+      runSqlFile(database, projectRoot, 'database.sql');
+      runSqlFile(database, projectRoot, 'database/seed.sql');
+    } finally {
+      database.exec('PRAGMA foreign_keys = ON;');
     }
-    if (fs.existsSync(seedPath)) {
-      database.exec(fs.readFileSync(seedPath, 'utf8'));
-    }
-    database.exec('PRAGMA foreign_keys = ON;');
   }
 
   applyMigrations(database);
+}
 
-  return database;
+function openDatabase(): DatabaseSync {
+  const candidates = resolveDatabasePaths();
+
+  for (let index = 0; index < candidates.length; index++) {
+    const databasePath = candidates[index];
+    let database: DatabaseSync | undefined;
+    try {
+      if (databasePath !== ':memory:') {
+        fs.mkdirSync(path.dirname(databasePath), { recursive: true });
+      }
+      database = new DatabaseSync(databasePath);
+      initializeDatabase(database);
+      if (index > 0) {
+        console.warn(`[db] Using fallback database: ${databasePath}`);
+      }
+      return database;
+    } catch (error) {
+      try {
+        database?.close();
+      } catch {
+        // Ignore close errors on a failed connection.
+      }
+      console.error(`[db] Failed to initialize database at ${databasePath}:`, error);
+      if (index === candidates.length - 1) {
+        throw error;
+      }
+    }
+  }
+
+  // Unreachable: the loop always returns or throws.
+  throw new Error('Unable to open a SQLite database.');
 }
 
 export function all<T>(sql: string, params: SqlValue[] = []): T[] {

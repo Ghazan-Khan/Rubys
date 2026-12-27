@@ -4,6 +4,28 @@ import { randomUUID } from 'node:crypto';
 
 type Row = Record<string, unknown>;
 
+/**
+ * Storefront catalog reads must never turn a transient SQLite or migration
+ * problem into an HTTP 500. Log the failure and return a safe empty result.
+ */
+function safeAll<T>(fn: () => T[], context: string): T[] {
+  try {
+    return fn();
+  } catch (error) {
+    console.error(`Unable to read ${context}:`, error);
+    return [];
+  }
+}
+
+function safeGet<T>(fn: () => T | undefined, context: string): T | undefined {
+  try {
+    return fn();
+  } catch (error) {
+    console.error(`Unable to read ${context}:`, error);
+    return undefined;
+  }
+}
+
 export function mapProduct(row: Row): Product {
   return {
     id: String(row.id),
@@ -56,30 +78,32 @@ const PRODUCT_SELECT = `
 `;
 
 export function getCategories(): Category[] {
-  try {
-    const rows = all<Row>(`
-      SELECT c.*, COUNT(p.id) AS product_count
-      FROM categories c
-      LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1 AND p.deleted_at IS NULL
-      WHERE c.is_active = 1
-      GROUP BY c.id
-      ORDER BY c.sort_order ASC, c.name ASC
-    `);
-    return rows.map(mapCategory);
-  } catch (error) {
-    console.error('Unable to read categories; using empty navigation.', error);
-    return [];
-  }
+  return safeAll(
+    () =>
+      all<Row>(`
+        SELECT c.*, COUNT(p.id) AS product_count
+        FROM categories c
+        LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1 AND p.deleted_at IS NULL
+        WHERE c.is_active = 1
+        GROUP BY c.id
+        ORDER BY c.sort_order ASC, c.name ASC
+      `).map(mapCategory),
+    'categories; using empty navigation'
+  );
 }
 
 export function getCategoryBySlug(slug: string): Category | null {
-  const row = get<Row>(`
-    SELECT c.*, COUNT(p.id) AS product_count
-    FROM categories c
-    LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1 AND p.deleted_at IS NULL
-    WHERE c.slug = ? AND c.is_active = 1
-    GROUP BY c.id
-  `, [slug]);
+  const row = safeGet(
+    () =>
+      get<Row>(`
+        SELECT c.*, COUNT(p.id) AS product_count
+        FROM categories c
+        LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1 AND p.deleted_at IS NULL
+        WHERE c.slug = ? AND c.is_active = 1
+        GROUP BY c.id
+      `, [slug]),
+    'category'
+  );
   return row ? mapCategory(row) : null;
 }
 
@@ -145,28 +169,42 @@ export function getProducts(filters: ProductFilters = {}): Product[] {
   const { where, params } = buildProductWhere(filters);
   const limit = Math.min(Math.max(filters.limit ?? 24, 1), 60);
   const offset = Math.max(filters.offset ?? 0, 0);
-  const rows = all<Row>(
-    `${PRODUCT_SELECT} ${where} ORDER BY ${orderBy(filters.sort)} LIMIT ? OFFSET ?`,
-    [...params, limit, offset]
+  return safeAll(
+    () =>
+      all<Row>(
+        `${PRODUCT_SELECT} ${where} ORDER BY ${orderBy(filters.sort)} LIMIT ? OFFSET ?`,
+        [...params, limit, offset]
+      ).map(mapProduct),
+    'products'
   );
-  return rows.map(mapProduct);
 }
 
 export function countProducts(filters: ProductFilters = {}): number {
   const { where, params } = buildProductWhere(filters);
-  return count(
-    `SELECT COUNT(*) AS n FROM products p LEFT JOIN categories c ON c.id = p.category_id ${where}`,
-    params
-  );
+  try {
+    return count(
+      `SELECT COUNT(*) AS n FROM products p LEFT JOIN categories c ON c.id = p.category_id ${where}`,
+      params
+    );
+  } catch (error) {
+    console.error('Unable to count products:', error);
+    return 0;
+  }
 }
 
 export function getProductBySlug(slug: string): Product | null {
-  const row = get<Row>(`${PRODUCT_SELECT} WHERE p.slug = ? AND p.is_active = 1 AND p.deleted_at IS NULL`, [slug]);
+  const row = safeGet(
+    () => get<Row>(`${PRODUCT_SELECT} WHERE p.slug = ? AND p.is_active = 1 AND p.deleted_at IS NULL`, [slug]),
+    'product'
+  );
   return row ? mapProduct(row) : null;
 }
 
 export function getProductById(id: string): Product | null {
-  const row = get<Row>(`${PRODUCT_SELECT} WHERE p.id = ? AND p.is_active = 1 AND p.deleted_at IS NULL`, [id]);
+  const row = safeGet(
+    () => get<Row>(`${PRODUCT_SELECT} WHERE p.id = ? AND p.is_active = 1 AND p.deleted_at IS NULL`, [id]),
+    'product'
+  );
   return row ? mapProduct(row) : null;
 }
 
@@ -180,40 +218,55 @@ export function getNewArrivals(limit = 4): Product[] {
 
 export function getRelatedProducts(categoryId: string | null, excludeId: string, limit = 4): Product[] {
   if (!categoryId) return getProducts({ limit, sort: 'rating' });
-  const rows = all<Row>(
-    `${PRODUCT_SELECT} WHERE p.is_active = 1 AND p.deleted_at IS NULL AND p.category_id = ? AND p.id != ? ORDER BY p.rating DESC LIMIT ?`,
-    [categoryId, excludeId, limit]
+  return safeAll(
+    () =>
+      all<Row>(
+        `${PRODUCT_SELECT} WHERE p.is_active = 1 AND p.deleted_at IS NULL AND p.category_id = ? AND p.id != ? ORDER BY p.rating DESC LIMIT ?`,
+        [categoryId, excludeId, limit]
+      ).map(mapProduct),
+    'related products'
   );
-  return rows.map(mapProduct);
 }
 
 export function getProductSlugs(): Array<{ slug: string; updatedAt: string }> {
-  const rows = all<Row>('SELECT slug, updated_at FROM products WHERE is_active = 1 AND deleted_at IS NULL');
-  return rows.map((row) => ({ slug: String(row.slug), updatedAt: String(row.updated_at) }));
+  return safeAll(
+    () =>
+      all<Row>('SELECT slug, updated_at FROM products WHERE is_active = 1 AND deleted_at IS NULL').map(
+        (row) => ({ slug: String(row.slug), updatedAt: String(row.updated_at) })
+      ),
+    'product slugs'
+  );
 }
 
 export function getReviews(productId: string, limit = 20): Review[] {
-  const rows = all<Row>(
-    `SELECT * FROM reviews WHERE product_id = ? AND is_approved = 1 ORDER BY created_at DESC LIMIT ?`,
-    [productId, limit]
+  return safeAll(
+    () =>
+      all<Row>(
+        `SELECT * FROM reviews WHERE product_id = ? AND is_approved = 1 ORDER BY created_at DESC LIMIT ?`,
+        [productId, limit]
+      ).map((row) => ({
+        id: String(row.id),
+        productId: String(row.product_id),
+        userId: (row.user_id as string) ?? null,
+        authorName: String(row.author_name),
+        rating: Number(row.rating),
+        title: (row.title as string) ?? null,
+        comment: (row.comment as string) ?? null,
+        isApproved: Boolean(row.is_approved),
+        createdAt: String(row.created_at),
+      })),
+    'reviews'
   );
-  return rows.map((row) => ({
-    id: String(row.id),
-    productId: String(row.product_id),
-    userId: (row.user_id as string) ?? null,
-    authorName: String(row.author_name),
-    rating: Number(row.rating),
-    title: (row.title as string) ?? null,
-    comment: (row.comment as string) ?? null,
-    isApproved: Boolean(row.is_approved),
-    createdAt: String(row.created_at),
-  }));
 }
 
 export function getReviewStats(productId: string): { average: number; total: number; distribution: number[] } {
-  const rows = all<{ rating: number; n: number }>(
-    `SELECT rating, COUNT(*) AS n FROM reviews WHERE product_id = ? AND is_approved = 1 GROUP BY rating`,
-    [productId]
+  const rows = safeAll(
+    () =>
+      all<{ rating: number; n: number }>(
+        `SELECT rating, COUNT(*) AS n FROM reviews WHERE product_id = ? AND is_approved = 1 GROUP BY rating`,
+        [productId]
+      ),
+    'review stats'
   );
   const distribution = [0, 0, 0, 0, 0];
   let total = 0;
@@ -274,26 +327,34 @@ export function addReview(input: {
 }
 
 export function getBlogPosts(limit = 20): BlogPost[] {
-  const rows = all<Row>(
-    `SELECT * FROM blog_posts WHERE status = 'published' ORDER BY published_at DESC, created_at DESC LIMIT ?`,
-    [limit]
+  return safeAll(
+    () =>
+      all<Row>(
+        `SELECT * FROM blog_posts WHERE status = 'published' ORDER BY published_at DESC, created_at DESC LIMIT ?`,
+        [limit]
+      ).map(mapBlogPost),
+    'blog posts'
   );
-  return rows.map(mapBlogPost);
 }
 
 export function getBlogPostBySlug(slug: string): BlogPost | null {
-  const row = get<Row>(
-    `SELECT * FROM blog_posts WHERE slug = ? AND status = 'published'`,
-    [slug]
+  const row = safeGet(
+    () => get<Row>(`SELECT * FROM blog_posts WHERE slug = ? AND status = 'published'`, [slug]),
+    'blog post'
   );
   if (!row) return null;
-  run('UPDATE blog_posts SET views = views + 1 WHERE id = ?', [String(row.id)]);
+  try {
+    run('UPDATE blog_posts SET views = views + 1 WHERE id = ?', [String(row.id)]);
+  } catch (error) {
+    console.error('Unable to update blog post views:', error);
+  }
   return mapBlogPost(row);
 }
 
 export function getBlogSlugs(): Array<{ slug: string }> {
-  return all<{ slug: string }>(
-    `SELECT slug FROM blog_posts WHERE status = 'published'`
+  return safeAll(
+    () => all<{ slug: string }>(`SELECT slug FROM blog_posts WHERE status = 'published'`),
+    'blog slugs'
   );
 }
 

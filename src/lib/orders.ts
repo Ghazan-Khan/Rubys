@@ -283,18 +283,28 @@ export function getOrderItems(orderId: string): OrderItem[] {
 }
 
 export function getOrderByNumber(orderNumber: string): Order | null {
-  const row = get<Row>('SELECT * FROM orders WHERE order_number = ? COLLATE NOCASE', [orderNumber.trim()]);
-  if (!row) return null;
-  return mapOrder(row, getOrderItems(String(row.id)));
+  try {
+    const row = get<Row>('SELECT * FROM orders WHERE order_number = ? COLLATE NOCASE', [orderNumber.trim()]);
+    if (!row) return null;
+    return mapOrder(row, getOrderItems(String(row.id)));
+  } catch (error) {
+    console.error('Unable to read order:', error);
+    return null;
+  }
 }
 
 export function getOrderByNumberAndPhone(orderNumber: string, phone: string): Order | null {
-  const row = get<Row>(
-    `SELECT * FROM orders WHERE order_number = ? COLLATE NOCASE AND guest_phone = ?`,
-    [orderNumber.trim(), normalizePhone(phone)]
-  );
-  if (!row) return null;
-  return mapOrder(row, getOrderItems(String(row.id)));
+  try {
+    const row = get<Row>(
+      `SELECT * FROM orders WHERE order_number = ? COLLATE NOCASE AND guest_phone = ?`,
+      [orderNumber.trim(), normalizePhone(phone)]
+    );
+    if (!row) return null;
+    return mapOrder(row, getOrderItems(String(row.id)));
+  } catch (error) {
+    console.error('Unable to read order:', error);
+    return null;
+  }
 }
 
 export function getOrdersForUser(userId: string): Order[] {
