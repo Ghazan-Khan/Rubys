@@ -11,7 +11,6 @@ import {
   UserIcon,
   Bars3Icon,
   XMarkIcon,
-  ChevronDownIcon,
 } from '@heroicons/react/24/outline';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -25,7 +24,6 @@ interface HeaderProps {
 
 export default function Header({ categories, user }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const { itemCount, ready: cartReady } = useCart();
   const { count: wishlistCount, ready: wishlistReady } = useWishlist();
   const pathname = usePathname();
@@ -162,15 +160,6 @@ export default function Header({ categories, user }: HeaderProps) {
 
       <nav className="hidden border-b border-gray-100 bg-white md:block" aria-label="Main navigation">
         <div className="mx-auto flex h-11 max-w-7xl items-center gap-7 px-4 sm:px-6 lg:px-8">
-          <button
-            type="button"
-            onClick={() => setIsCategoriesOpen((open) => !open)}
-            className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-charcoal-800 transition hover:text-ruby-600"
-            aria-expanded={isCategoriesOpen}
-          >
-            Categories
-            <ChevronDownIcon className={cn('h-3.5 w-3.5 transition-transform', isCategoriesOpen && 'rotate-180')} />
-          </button>
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -189,28 +178,6 @@ export default function Header({ categories, user }: HeaderProps) {
           </span>
         </div>
 
-        {isCategoriesOpen && (
-          <div className="border-t border-gray-100 bg-white shadow-sm">
-            <div className="mx-auto grid max-w-7xl grid-cols-3 gap-2 px-4 py-4 sm:px-6 lg:grid-cols-6 lg:px-8">
-              {categories.map((category) => (
-                <Link
-                  key={category.id}
-                  href={`/category/${category.slug}`}
-                  onClick={() => setIsCategoriesOpen(false)}
-                  className="group flex items-center gap-3 rounded-xl border border-transparent p-2 transition hover:border-gray-100 hover:bg-gray-50"
-                >
-                  <span className="text-2xl">{category.emoji}</span>
-                  <span>
-                    <span className="block text-xs font-semibold text-charcoal-800 group-hover:text-ruby-600">
-                      {category.name}
-                    </span>
-                    <span className="block text-[10px] text-charcoal-400">{category.productCount} products</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
       </nav>
 
       {isMenuOpen && (

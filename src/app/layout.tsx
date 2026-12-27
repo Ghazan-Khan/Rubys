@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import Header from '@/components/layout/Header';
+import CategoryBar from '@/components/layout/CategoryBar';
 import Footer from '@/components/layout/Footer';
 import WhatsAppFloat from '@/components/layout/WhatsAppFloat';
 import { CartProvider } from '@/context/CartContext';
@@ -151,6 +152,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               Skip to content
             </a>
             <Header categories={categories} user={user} />
+            <CategoryBar categories={categories} />
             <main id="main-content" className="min-h-[60vh]">
               {children}
             </main>
