@@ -1,19 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
-  MagnifyingGlassIcon,
   ShoppingCartIcon,
   HeartIcon,
   UserIcon,
   Bars3Icon,
   XMarkIcon,
+  ChevronDownIcon,
 } from '@heroicons/react/24/outline';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
+import SearchAutocomplete from '@/components/layout/SearchAutocomplete';
 import type { Category, User } from '@/types';
 import { cn } from '@/lib/format';
 
@@ -22,41 +23,70 @@ interface HeaderProps {
   user: User | null;
 }
 
+function hrefFor(category: Category): string {
+  return category.path ?? `/${category.slug}`;
+}
+
 export default function Header({ categories, user }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [expandedMobile, setExpandedMobile] = useState<string | null>(null);
+  const closeTimer = useRef<number | null>(null);
   const { itemCount, ready: cartReady } = useCart();
   const { count: wishlistCount, ready: wishlistReady } = useWishlist();
   const pathname = usePathname();
 
+  useEffect(() => {
+    setOpenMenu(null);
+    setIsMenuOpen(false);
+    setExpandedMobile(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpenMenu(null);
+        setIsMenuOpen(false);
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   // The admin dashboard has its own shell and must not inherit storefront chrome.
   if (pathname.startsWith('/admin')) return null;
 
-  const navLinks = [
-    { name: 'Shop all', href: '/shop' },
-    { name: 'Track order', href: '/track-order' },
-    { name: 'Buying guides', href: '/blog' },
-    { name: 'Contact', href: '/contact-us' },
-  ];
+  const activeDepartment = openMenu ? categories.find((c) => c.id === openMenu) : undefined;
+
+  function scheduleClose() {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setOpenMenu(null), 120);
+  }
+
+  function cancelClose() {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  }
 
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-sm border-b border-ruby-100">
-      <div className="bg-gradient-to-r from-ruby-700 via-ruby-600 to-ruby-800 px-4 py-2 text-center text-white shadow-sm">
+    <header className="sticky top-0 z-50 border-b border-line bg-white/95 shadow-sm backdrop-blur transition-shadow duration-300">
+      <div className="bg-gradient-to-r from-[#9A5863] via-[#B76E79] to-[#C6A15B] px-4 py-2 text-center text-white">
         <p className="text-[11px] font-medium tracking-wide sm:text-xs">
-          🚚 Free delivery on orders above Rs. 2,000 in KPK · Cash on Delivery across Pakistan
+          Cash on Delivery where available · Delivery across Pakistan subject to our shipping policy
         </p>
       </div>
 
-      <div className="border-b border-gray-100">
+      <div className="border-b border-line/70">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 sm:h-20 items-center justify-between gap-4">
             <Link
               href="/"
-              className="group flex shrink-0 items-center gap-2.5 sm:gap-3 transition-transform hover:scale-[1.02]"
+              className="group flex shrink-0 items-center transition-transform hover:scale-[1.02]"
               aria-label="Ruby's.pk home"
             >
               <Image
                 src="/images/logo.webp"
-                alt="Ruby's.pk — Women's Fashion & Boutique"
+                alt="Ruby's.pk — Women's Lifestyle Boutique"
                 width={160}
                 height={82}
                 priority
@@ -64,32 +94,17 @@ export default function Header({ categories, user }: HeaderProps) {
               />
             </Link>
 
-            <form action="/shop" className="hidden max-w-xl flex-1 md:flex">
-              <div className="relative w-full">
-                <label htmlFor="site-search" className="sr-only">
-                  Search products
-                </label>
-                <input
-                  id="site-search"
-                  name="q"
-                  type="search"
-                  placeholder="Search products, brands and categories…"
-                  className="w-full rounded-full border border-gray-300 bg-gray-50 py-2.5 pl-4 pr-12 text-sm text-charcoal-900 outline-none transition focus:border-ruby-400 focus:bg-white focus:ring-2 focus:ring-ruby-100"
-                />
-                <button
-                  type="submit"
-                  aria-label="Search"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-2 text-charcoal-400 transition hover:bg-ruby-50 hover:text-ruby-600"
-                >
-                  <MagnifyingGlassIcon className="h-5 w-5" />
-                </button>
-              </div>
-            </form>
+            <div className="hidden flex-1 md:block">
+              <SearchAutocomplete
+                id="site-search"
+                placeholder="Search beauty, jewellery, satin, shapewear…"
+              />
+            </div>
 
             <div className="flex items-center gap-1 sm:gap-2">
               <Link
                 href={user ? '/account' : '/account/login'}
-                className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-charcoal-700 transition hover:bg-gray-50 hover:text-ruby-600 sm:flex"
+                className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-ink transition hover:bg-ivory hover:text-rose sm:flex"
               >
                 <UserIcon className="h-5 w-5" />
                 <span className="text-xs font-medium">{user ? user.firstName : 'Account'}</span>
@@ -98,11 +113,11 @@ export default function Header({ categories, user }: HeaderProps) {
               <Link
                 href="/wishlist"
                 aria-label="Wishlist"
-                className="relative rounded-lg p-2 text-charcoal-700 transition hover:bg-gray-50 hover:text-ruby-600"
+                className="relative rounded-lg p-2 text-ink transition hover:bg-ivory hover:text-rose"
               >
                 <HeartIcon className="h-5 w-5" />
                 {wishlistReady && wishlistCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ruby-600 px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose px-1 text-[10px] font-bold text-white">
                     {wishlistCount}
                   </span>
                 )}
@@ -111,12 +126,12 @@ export default function Header({ categories, user }: HeaderProps) {
               <Link
                 href="/cart"
                 aria-label="Shopping cart"
-                className="relative flex items-center gap-1.5 rounded-lg px-2 py-2 text-charcoal-700 transition hover:bg-gray-50 hover:text-ruby-600"
+                className="relative flex items-center gap-1.5 rounded-lg px-2 py-2 text-ink transition hover:bg-ivory hover:text-rose"
               >
                 <ShoppingCartIcon className="h-5 w-5" />
                 <span className="hidden text-xs font-medium sm:block">Cart</span>
                 {cartReady && itemCount > 0 && (
-                  <span className="absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ruby-600 px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose px-1 text-[10px] font-bold text-white">
                     {itemCount}
                   </span>
                 )}
@@ -124,9 +139,10 @@ export default function Header({ categories, user }: HeaderProps) {
 
               <button
                 type="button"
-                className="rounded-lg p-2 text-charcoal-700 md:hidden"
+                className="rounded-lg p-2 text-ink md:hidden"
                 onClick={() => setIsMenuOpen((open) => !open)}
                 aria-expanded={isMenuOpen}
+                aria-controls="mobile-navigation"
                 aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
               >
                 {isMenuOpen ? <XMarkIcon className="h-6 w-6" /> : <Bars3Icon className="h-6 w-6" />}
@@ -134,109 +150,242 @@ export default function Header({ categories, user }: HeaderProps) {
             </div>
           </div>
 
-          <form action="/shop" className="pb-3 md:hidden">
-            <div className="relative">
-              <label htmlFor="mobile-search" className="sr-only">
-                Search products
-              </label>
-              <input
-                id="mobile-search"
-                name="q"
-                type="search"
-                placeholder="Search products…"
-                className="w-full rounded-full border border-gray-300 bg-gray-50 py-2.5 pl-4 pr-12 text-sm outline-none focus:border-ruby-400 focus:bg-white focus:ring-2 focus:ring-ruby-100"
-              />
-              <button
-                type="submit"
-                aria-label="Search"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-2 text-charcoal-400"
-              >
-                <MagnifyingGlassIcon className="h-5 w-5" />
-              </button>
-            </div>
-          </form>
+          <div className="pb-3 md:hidden">
+            <SearchAutocomplete
+              id="mobile-search"
+              placeholder="Search products…"
+              mobile
+            />
+          </div>
         </div>
       </div>
 
-      <nav className="hidden border-b border-gray-100 bg-white md:block" aria-label="Main navigation">
-        <div className="mx-auto flex h-11 max-w-7xl items-center gap-7 px-4 sm:px-6 lg:px-8">
-          {navLinks.map((link) => (
+      {/* Desktop navigation with hover / keyboard / touch mega menu */}
+      <div
+        className="relative hidden border-b border-line/70 bg-white md:block"
+        onMouseEnter={cancelClose}
+        onMouseLeave={scheduleClose}
+      >
+        <nav aria-label="Main navigation" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex h-11 items-center gap-5 overflow-x-auto whitespace-nowrap">
             <Link
-              key={link.href}
-              href={link.href}
+              href="/"
+              onMouseEnter={() => setOpenMenu(null)}
               className={cn(
-                'text-xs font-medium transition hover:text-ruby-600',
-                pathname === link.href ? 'text-ruby-600' : 'text-charcoal-600'
+                'shrink-0 text-xs font-semibold transition hover:text-rose',
+                pathname === '/' ? 'text-rose' : 'text-ink'
               )}
             >
-              {link.name}
+              Home
             </Link>
-          ))}
-          <span className="ml-auto flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Same-day dispatch before 2pm
-          </span>
-        </div>
+            {categories.map((category) => {
+              const isOpen = openMenu === category.id;
+              const isCurrent = pathname.startsWith(hrefFor(category));
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-haspopup="true"
+                  aria-controls={`mega-${category.id}`}
+                  onMouseEnter={() => {
+                    cancelClose();
+                    setOpenMenu(category.id);
+                  }}
+                  onFocus={() => setOpenMenu(category.id)}
+                  onClick={() => setOpenMenu(isOpen ? null : category.id)}
+                  className={cn(
+                    'inline-flex shrink-0 items-center gap-1 py-2 text-[11px] font-semibold transition hover:text-rose focus:outline-none focus-visible:ring-2 focus-visible:ring-rose/50',
+                    isOpen || isCurrent ? 'text-rose' : 'text-ink/85'
+                  )}
+                >
+                  {category.name}
+                  <ChevronDownIcon
+                    className={cn('h-3 w-3 transition-transform', isOpen && 'rotate-180')}
+                  />
+                </button>
+              );
+            })}
+            <span className="ml-auto flex shrink-0 items-center gap-4 border-l border-line pl-4 text-[11px] font-medium text-muted">
+              <Link href="/shop" className="hover:text-rose">Shop all</Link>
+              <Link href="/track-order" className="hover:text-rose">Track order</Link>
+              <Link href="/contact-us" className="hover:text-rose">Contact</Link>
+            </span>
+          </div>
+        </nav>
 
-      </nav>
+        {activeDepartment && (
+          <div
+            id={`mega-${activeDepartment.id}`}
+            role="region"
+            aria-label={`${activeDepartment.name} menu`}
+            className="absolute left-0 right-0 top-full z-50 border-b border-line bg-white shadow-xl"
+            onMouseEnter={cancelClose}
+          >
+            <div className="mx-auto grid max-w-7xl gap-6 px-6 py-7 lg:grid-cols-[260px_1fr] lg:px-8">
+              <div className="flex flex-col justify-between rounded-2xl border border-line bg-gradient-to-br from-ivory to-blush/40 p-6">
+                <div>
+                  <span className="text-4xl" aria-hidden="true">
+                    {activeDepartment.emoji ?? '✦'}
+                  </span>
+                  <h2 className="mt-3 font-editorial text-2xl font-semibold leading-tight text-ink">
+                    {activeDepartment.name}
+                  </h2>
+                  <p className="mt-2 text-xs leading-5 text-muted">
+                    {activeDepartment.shortDescription || activeDepartment.description}
+                  </p>
+                </div>
+                <Link
+                  href={hrefFor(activeDepartment)}
+                  onClick={() => setOpenMenu(null)}
+                  className="mt-5 inline-flex w-fit items-center gap-1 text-xs font-bold uppercase tracking-wider text-rose hover:underline"
+                >
+                  Shop all {activeDepartment.name} →
+                </Link>
+              </div>
 
-      {isMenuOpen && (
-        <div className="max-h-[80vh] overflow-y-auto border-b border-gray-200 bg-white shadow-xl md:hidden">
-          <div className="flex items-center justify-between border-b border-ruby-100 bg-gradient-to-r from-ruby-50 to-white px-5 py-3">
-            <div className="flex items-center gap-2">
-              <Image
-                src="/images/logo.webp"
-                alt="Ruby's.pk"
-                width={110}
-                height={56}
-                className="h-8 w-auto object-contain"
-              />
+              <div>
+                <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
+                  Collections
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {(activeDepartment.children ?? []).map((sub) => (
+                    <Link
+                      key={sub.id}
+                      href={hrefFor(sub)}
+                      onClick={() => setOpenMenu(null)}
+                      className="group flex items-start gap-3 rounded-xl border border-transparent p-3 transition hover:border-line hover:bg-ivory"
+                    >
+                      <span className="text-xl" aria-hidden="true">{sub.emoji ?? '✦'}</span>
+                      <span>
+                        <span className="block text-sm font-semibold text-ink group-hover:text-rose">
+                          {sub.name}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] leading-4 text-muted">
+                          {sub.shortDescription}
+                        </span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-line pt-4 text-xs font-medium text-muted">
+                  <Link href="/shop" onClick={() => setOpenMenu(null)} className="hover:text-rose">
+                    All products
+                  </Link>
+                  <Link href="/wishlist" onClick={() => setOpenMenu(null)} className="hover:text-rose">
+                    Wishlist
+                  </Link>
+                  <Link href="/track-order" onClick={() => setOpenMenu(null)} className="hover:text-rose">
+                    Track your order
+                  </Link>
+                </div>
+              </div>
             </div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-ruby-700">Women's Boutique</span>
+          </div>
+        )}
+      </div>
+
+      {/* Mobile menu with expandable accordion categories */}
+      {isMenuOpen && (
+        <div
+          id="mobile-navigation"
+          className="max-h-[80vh] overflow-y-auto border-b border-line bg-white shadow-xl md:hidden"
+        >
+          <div className="flex items-center justify-between border-b border-line bg-ivory px-5 py-3">
+            <Image
+              src="/images/logo.webp"
+              alt="Ruby's.pk"
+              width={110}
+              height={56}
+              className="h-8 w-auto object-contain"
+            />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-rose">
+              Women's Lifestyle
+            </span>
           </div>
           <div className="space-y-1 px-4 py-3">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setIsMenuOpen(false)}
-                className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-charcoal-800 hover:bg-gray-50 hover:text-ruby-600"
-              >
-                {link.name}
-              </Link>
-            ))}
-            <p className="px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-widest text-charcoal-400">
+            <Link
+              href="/"
+              onClick={() => setIsMenuOpen(false)}
+              className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-ink hover:bg-ivory hover:text-rose"
+            >
+              Home
+            </Link>
+            <Link
+              href="/shop"
+              onClick={() => setIsMenuOpen(false)}
+              className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-ink hover:bg-ivory hover:text-rose"
+            >
+              Shop all
+            </Link>
+
+            <p className="px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-widest text-muted">
               Shop by category
             </p>
-            {categories.map((category) => (
-              <Link
-                key={category.id}
-                href={`/category/${category.slug}`}
-                onClick={() => setIsMenuOpen(false)}
-                className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-charcoal-700 hover:bg-gray-50 hover:text-ruby-600"
-              >
-                <span>
-                  <span className="mr-2">{category.emoji}</span>
-                  {category.name}
-                </span>
-                <span className="text-xs text-charcoal-400">{category.productCount}</span>
-              </Link>
-            ))}
-            <div className="border-t border-gray-100 pt-2">
-              <Link
-                href={user ? '/account' : '/account/login'}
-                onClick={() => setIsMenuOpen(false)}
-                className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-charcoal-800 hover:bg-gray-50 hover:text-ruby-600"
-              >
-                {user ? `My account (${user.firstName})` : 'Sign in / Create account'}
-              </Link>
-              <Link
-                href="/wishlist"
-                onClick={() => setIsMenuOpen(false)}
-                className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-charcoal-800 hover:bg-gray-50 hover:text-ruby-600"
-              >
-                Wishlist
-              </Link>
+            {categories.map((category) => {
+              const expanded = expandedMobile === category.id;
+              const subs = category.children ?? [];
+              return (
+                <div key={category.id} className="rounded-lg border border-line/70 bg-ivory/40">
+                  <div className="flex items-center justify-between">
+                    <Link
+                      href={hrefFor(category)}
+                      onClick={() => setIsMenuOpen(false)}
+                      className="flex-1 px-3 py-2.5 text-sm font-semibold text-ink hover:text-rose"
+                    >
+                      <span className="mr-2" aria-hidden="true">{category.emoji}</span>
+                      {category.name}
+                    </Link>
+                    {subs.length > 0 && (
+                      <button
+                        type="button"
+                        aria-label={expanded ? `Collapse ${category.name}` : `Expand ${category.name}`}
+                        aria-expanded={expanded}
+                        onClick={() => setExpandedMobile(expanded ? null : category.id)}
+                        className="px-3 py-2.5 text-rose"
+                      >
+                        <ChevronDownIcon
+                          className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')}
+                        />
+                      </button>
+                    )}
+                  </div>
+                  {expanded && subs.length > 0 && (
+                    <div className="border-t border-line bg-white px-2 py-1.5">
+                      {subs.map((sub) => (
+                        <Link
+                          key={sub.id}
+                          href={hrefFor(sub)}
+                          onClick={() => setIsMenuOpen(false)}
+                          className="flex items-center justify-between rounded-md px-3 py-2 text-xs text-ink hover:bg-ivory hover:text-rose"
+                        >
+                          <span>{sub.name}</span>
+                          <span className="text-muted">{sub.productCount ?? 0}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            <div className="border-t border-line pt-2">
+              {[
+                { label: user ? `My account (${user.firstName})` : 'Sign in / Create account', href: user ? '/account' : '/account/login' },
+                { label: 'Wishlist', href: '/wishlist' },
+                { label: 'Track order', href: '/track-order' },
+                { label: 'Buying guides', href: '/blog' },
+                { label: 'Contact', href: '/contact-us' },
+              ].map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setIsMenuOpen(false)}
+                  className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-ink hover:bg-ivory hover:text-rose"
+                >
+                  {link.label}
+                </Link>
+              ))}
             </div>
           </div>
         </div>

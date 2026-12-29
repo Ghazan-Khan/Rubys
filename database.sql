@@ -412,6 +412,21 @@ CREATE TABLE IF NOT EXISTS url_redirects (
 INSERT OR IGNORE INTO url_redirects (from_path, to_path) VALUES
     ('/category/lifestyle-personal-care', '/category/undergarments');
 
+CREATE TABLE IF NOT EXISTS category_faqs (
+    id          TEXT PRIMARY KEY,
+    category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    question    TEXT NOT NULL,
+    answer      TEXT NOT NULL,
+    sort_order  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS search_logs (
+    id           TEXT PRIMARY KEY,
+    query        TEXT NOT NULL,
+    result_count INTEGER NOT NULL DEFAULT 0,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- ------------------------------------------------------------
 -- Indexes
 -- ------------------------------------------------------------
@@ -439,6 +454,9 @@ CREATE INDEX IF NOT EXISTS idx_email_logs_order ON email_logs(related_order_id);
 CREATE INDEX IF NOT EXISTS idx_email_logs_created_at ON email_logs(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_customer_messages_user ON customer_messages(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_customer_messages_order ON customer_messages(order_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_category_faqs_category ON category_faqs(category_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_search_logs_query ON search_logs(query);
 
 -- ------------------------------------------------------------
 -- updated_at triggers

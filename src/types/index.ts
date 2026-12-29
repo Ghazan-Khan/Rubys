@@ -3,12 +3,22 @@ export interface Category {
   name: string;
   slug: string;
   description: string | null;
+  shortDescription?: string | null;
   emoji: string | null;
   bannerText: string | null;
   imageUrl: string | null;
+  bannerImageUrl?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  parentId?: string | null;
+  isFeatured?: boolean;
+  seasonalVisibility?: string;
   isActive: boolean;
   sortOrder: number;
   productCount?: number;
+  directProductCount?: number;
+  path?: string;
+  children?: Category[];
 }
 
 export interface Product {
@@ -24,6 +34,7 @@ export interface Product {
   categoryId: string | null;
   categoryName: string | null;
   categorySlug: string | null;
+  categoryHref?: string;
   brand: string | null;
   stockQuantity: number;
   isFeatured: boolean;

@@ -93,7 +93,7 @@ export default async function ProductPage({ params }: { params: Params }) {
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
       { '@type': 'ListItem', position: 2, name: 'Shop', item: `${SITE.url}/shop` },
       ...(product.categoryName && product.categorySlug
-        ? [{ '@type': 'ListItem', position: 3, name: product.categoryName, item: `${SITE.url}/category/${product.categorySlug}` }]
+        ? [{ '@type': 'ListItem', position: 3, name: product.categoryName, item: `${SITE.url}${product.categoryHref || `/${product.categorySlug}`}` }]
         : []),
       { '@type': 'ListItem', position: product.categoryName ? 4 : 3, name: product.name, item: `${SITE.url}/product/${product.slug}` },
     ],
@@ -110,7 +110,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             items={[
               { label: 'Shop', href: '/shop' },
               ...(product.categoryName && product.categorySlug
-                ? [{ label: product.categoryName, href: `/category/${product.categorySlug}` }]
+                ? [{ label: product.categoryName, href: product.categoryHref || `/${product.categorySlug}` }]
                 : []),
               { label: product.name },
             ]}
@@ -176,7 +176,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
           <div>
             <Link
-              href={`/category/${product.categorySlug}`}
+              href={product.categoryHref || `/${product.categorySlug}`}
               className="text-xs font-bold uppercase tracking-[0.18em] text-ruby-600 hover:text-ruby-700"
             >
               {product.categoryName}
@@ -395,7 +395,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-ruby-600">You may also like</p>
                 <h2 className="mt-1 text-xl font-extrabold text-charcoal-900">More from {product.categoryName}</h2>
               </div>
-              <Link href={`/category/${product.categorySlug}`} className="text-sm font-semibold text-ruby-600 hover:text-ruby-700">
+              <Link href={product.categoryHref || `/${product.categorySlug}`} className="text-sm font-semibold text-ruby-600 hover:text-ruby-700">
                 View category
               </Link>
             </div>

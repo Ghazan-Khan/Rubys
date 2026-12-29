@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { SITE } from '@/lib/constants';
-import { getBlogSlugs, getCategories, getProductSlugs } from '@/lib/products';
+import { getCategoryTree } from '@/lib/catalog';
+import { getBlogSlugs, getProductSlugs } from '@/lib/products';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,11 +26,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/cookie-policy`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
   ];
 
-  const categoryRoutes: MetadataRoute.Sitemap = getCategories().map((category) => ({
-    url: `${base}/category/${category.slug}`,
+  const tree = getCategoryTree();
+  const categoryRoutes: MetadataRoute.Sitemap = [...tree.paths.entries()].map(([id, path]) => ({
+    url: `${base}${path}`,
     lastModified: now,
     changeFrequency: 'weekly',
-    priority: 0.8,
+    priority: tree.byId.get(id)?.parentId ? 0.75 : 0.85,
   }));
 
   const productRoutes: MetadataRoute.Sitemap = getProductSlugs().map((product) => ({

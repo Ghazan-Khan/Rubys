@@ -40,6 +40,7 @@ export function mapProduct(row: Row): Product {
     categoryId: (row.category_id as string) ?? null,
     categoryName: (row.category_name as string) ?? null,
     categorySlug: (row.category_slug as string) ?? null,
+    categoryHref: (row.category_href as string) ?? null,
     brand: (row.brand as string) ?? null,
     stockQuantity: Number(row.stock_quantity),
     isFeatured: Boolean(row.is_featured),
@@ -62,32 +63,51 @@ function mapCategory(row: Row): Category {
     name: String(row.name),
     slug: String(row.slug),
     description: (row.description as string) ?? null,
+    shortDescription: (row.short_description as string) ?? null,
     emoji: (row.emoji as string) ?? null,
     bannerText: (row.banner_text as string) ?? null,
     imageUrl: (row.image_url as string) ?? null,
+    bannerImageUrl: (row.banner_image_url as string) ?? null,
+    metaTitle: (row.meta_title as string) ?? null,
+    metaDescription: (row.meta_description as string) ?? null,
+    parentId: (row.parent_id as string) ?? null,
+    isFeatured: Boolean(row.is_featured),
+    seasonalVisibility: (row.seasonal_visibility as string) ?? 'all',
     isActive: Boolean(row.is_active),
     sortOrder: Number(row.sort_order),
     productCount: row.product_count == null ? undefined : Number(row.product_count),
+    directProductCount: row.direct_product_count == null ? undefined : Number(row.direct_product_count),
   };
 }
 
 const PRODUCT_SELECT = `
-  SELECT p.*, c.name AS category_name, c.slug AS category_slug
+  SELECT p.*, c.name AS category_name, c.slug AS category_slug,
+         parent.slug AS parent_slug,
+         CASE
+           WHEN parent.slug IS NOT NULL THEN '/' || parent.slug || '/' || c.slug
+           ELSE '/' || c.slug
+         END AS category_href
   FROM products p
   LEFT JOIN categories c ON c.id = p.category_id
+  LEFT JOIN categories parent ON parent.id = c.parent_id
 `;
 
+/** Active main departments with product counts aggregated across their subcategories. */
 export function getCategories(): Category[] {
   return safeAll(
     () =>
       all<Row>(`
-        SELECT c.*, COUNT(p.id) AS product_count
+        SELECT c.*,
+          (SELECT COUNT(*) FROM products p
+           WHERE p.category_id = c.id AND p.is_active = 1 AND p.deleted_at IS NULL) AS direct_product_count,
+          (SELECT COUNT(*) FROM products p
+           JOIN categories s ON s.id = p.category_id
+           WHERE s.parent_id = c.id AND s.is_active = 1
+             AND p.is_active = 1 AND p.deleted_at IS NULL) AS sub_product_count
         FROM categories c
-        LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1 AND p.deleted_at IS NULL
-        WHERE c.is_active = 1
-        GROUP BY c.id
+        WHERE c.is_active = 1 AND c.parent_id IS NULL
         ORDER BY c.sort_order ASC, c.name ASC
-      `).map(mapCategory),
+      `).map((row) => mapCategory({ ...row, product_count: Number(row.direct_product_count) + Number(row.sub_product_count) })),
     'categories; using empty navigation'
   );
 }
@@ -109,7 +129,10 @@ export function getCategoryBySlug(slug: string): Category | null {
 
 export interface ProductFilters {
   query?: string;
+  searchTerms?: string[];
   category?: string;
+  parentCategoryId?: string;
+  attributes?: Record<string, string>;
   sort?: string;
   minPrice?: number;
   maxPrice?: number;
@@ -124,14 +147,34 @@ function buildProductWhere(filters: ProductFilters): { where: string; params: (s
   const conditions: string[] = ['p.is_active = 1', 'p.deleted_at IS NULL'];
   const params: (string | number)[] = [];
 
-  if (filters.query?.trim()) {
-    const term = `%${filters.query.trim()}%`;
-    conditions.push('(p.name LIKE ? OR p.short_description LIKE ? OR p.description LIKE ? OR p.brand LIKE ? OR c.name LIKE ?)');
-    params.push(term, term, term, term, term);
+  const terms = filters.searchTerms?.length
+    ? filters.searchTerms
+    : filters.query?.trim()
+      ? [filters.query.trim()]
+      : [];
+
+  if (terms.length > 0) {
+    const searchConditions: string[] = [];
+    for (const term of terms) {
+      const like = `%${term}%`;
+      searchConditions.push('(p.name LIKE ? OR p.short_description LIKE ? OR p.description LIKE ? OR p.brand LIKE ? OR c.name LIKE ?)');
+      params.push(like, like, like, like, like);
+    }
+    conditions.push(`(${searchConditions.join(' OR ')})`);
   }
   if (filters.category) {
     conditions.push('c.slug = ?');
     params.push(filters.category);
+  }
+  if (filters.parentCategoryId) {
+    conditions.push('(c.id = ? OR c.parent_id = ?)');
+    params.push(filters.parentCategoryId, filters.parentCategoryId);
+  }
+  for (const [key, value] of Object.entries(filters.attributes ?? {})) {
+    if (!key || !value) continue;
+    // Structured attributes live in supplier descriptions as "Key: Value" pairs.
+    conditions.push(`p.description LIKE ?`);
+    params.push(`%${key}: %${value}%`);
   }
   if (typeof filters.minPrice === 'number' && Number.isFinite(filters.minPrice)) {
     conditions.push('COALESCE(NULLIF(p.sale_price, 0), p.price) >= ?');

@@ -16,15 +16,15 @@ export default function CategoryBar({ categories }: CategoryBarProps) {
   if (pathname.startsWith('/admin') || categories.length === 0) return null;
 
   return (
-    <nav aria-label="Shop categories" className="border-b border-ruby-100 bg-ruby-50">
+    <nav aria-label="Shop categories" className="border-b border-line bg-ivory">
       <div className="mx-auto flex max-w-7xl items-center gap-3 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
-        <span className="sticky left-0 z-10 shrink-0 bg-ruby-50 pr-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ruby-700">
+        <span className="sticky left-0 z-10 shrink-0 bg-ivory pr-1 text-[10px] font-bold uppercase tracking-[0.18em] text-rose">
           Categories
         </span>
         <div className="flex items-center gap-1.5">
           {categories.map((category) => {
-            const href = `/category/${category.slug}`;
-            const isActive = pathname === href;
+            const href = category.path ?? `/${category.slug}`;
+            const isActive = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={category.id}
@@ -33,8 +33,8 @@ export default function CategoryBar({ categories }: CategoryBarProps) {
                 className={cn(
                   'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                   isActive
-                    ? 'bg-ruby-600 text-white shadow-sm'
-                    : 'bg-white text-charcoal-700 ring-1 ring-ruby-100 hover:bg-ruby-100 hover:text-ruby-700'
+                    ? 'bg-rose text-white shadow-sm'
+                    : 'bg-white text-ink ring-1 ring-line hover:border-blush hover:text-rose'
                 )}
               >
                 {category.emoji && <span aria-hidden="true">{category.emoji}</span>}

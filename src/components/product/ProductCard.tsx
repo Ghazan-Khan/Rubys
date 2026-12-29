@@ -3,6 +3,7 @@ import ProductArtwork from '@/components/product/ProductArtwork';
 import RatingStars from '@/components/product/RatingStars';
 import AddToCartButton from '@/components/product/AddToCartButton';
 import WishlistButton from '@/components/product/WishlistButton';
+import QuickViewButton from '@/components/product/QuickViewButton';
 import type { Product } from '@/types';
 import { cn, discountPercent, effectivePrice, formatPKR } from '@/lib/format';
 
@@ -14,15 +15,19 @@ interface ProductCardProps {
 export default function ProductCard({ product, className }: ProductCardProps) {
   const price = effectivePrice(product.price, product.salePrice);
   const percent = discountPercent(product.price, product.salePrice);
+  const categoryHref = product.categoryHref || (product.categorySlug ? `/${product.categorySlug}` : '/shop');
+  const created = new Date(product.createdAt);
+  const isNew =
+    Number.isFinite(created.getTime()) && Date.now() - created.getTime() < 14 * 24 * 60 * 60 * 1000;
 
   return (
     <article
       className={cn(
-        'group relative flex flex-col overflow-hidden rounded-2xl border border-gray-100/80 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-ruby-200 hover:shadow-xl hover:shadow-ruby-950/5',
+        'group relative flex flex-col overflow-hidden rounded-2xl border border-[#EAE5E0] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#B76E79]/50 hover:shadow-xl hover:shadow-[#292524]/5',
         className
       )}
     >
-      <div className="relative overflow-hidden bg-gray-50/50">
+      <div className="relative overflow-hidden bg-[#FAF8F5]">
         <Link href={`/product/${product.slug}`} aria-label={product.name} className="block overflow-hidden">
           <ProductArtwork
             emoji={product.emoji}
@@ -35,41 +40,51 @@ export default function ProductCard({ product, className }: ProductCardProps) {
 
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">
           {product.badge && (
-            <span className="rounded-full bg-gradient-to-r from-ruby-600 to-ruby-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm ring-1 ring-white/20">
+            <span className="rounded-full bg-[#B76E79] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
               {product.badge}
             </span>
           )}
+          {isNew && !product.badge && (
+            <span className="rounded-full bg-[#C6A15B] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
+              New
+            </span>
+          )}
           {percent != null && (
-            <span className="w-fit rounded-full bg-ruby-900/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur">
+            <span className="w-fit rounded-full bg-[#292524]/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm">
               -{percent}%
             </span>
           )}
         </div>
 
-        <WishlistButton product={product} className="absolute right-3 top-3" />
+        <div className="absolute right-3 top-3 flex flex-col gap-1.5">
+          <WishlistButton product={product} />
+          <QuickViewButton product={product} />
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col p-4">
         <Link
-          href={`/category/${product.categorySlug ?? ''}`}
-          className="text-[11px] font-semibold uppercase tracking-wider text-ruby-600 hover:text-ruby-700"
+          href={categoryHref}
+          className="text-[11px] font-semibold uppercase tracking-wider text-[#B76E79] hover:text-[#9A5863]"
         >
           {product.categoryName ?? "Ruby's Select"}
         </Link>
         <Link href={`/product/${product.slug}`} className="mt-1 block">
-          <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-charcoal-900 transition-colors group-hover:text-ruby-600">
+          <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-5 text-[#292524] transition-colors group-hover:text-[#B76E79]">
             {product.name}
           </h3>
         </Link>
 
-        <div className="mt-1.5">
-          <RatingStars rating={product.rating} count={product.reviewCount} />
+        <div className="mt-1.5 min-h-[1rem]">
+          {product.reviewCount > 0 && (
+            <RatingStars rating={product.rating} count={product.reviewCount} showValue />
+          )}
         </div>
 
         <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-base font-bold text-charcoal-900">{formatPKR(price)}</span>
-          {product.salePrice && (
-            <span className="text-xs text-charcoal-400 line-through">{formatPKR(product.price)}</span>
+          <span className="text-base font-bold text-[#292524]">{formatPKR(price)}</span>
+          {product.salePrice && product.salePrice < product.price && (
+            <span className="text-xs text-[#78716C] line-through">{formatPKR(product.price)}</span>
           )}
         </div>
 

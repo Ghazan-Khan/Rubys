@@ -7,6 +7,7 @@ import WhatsAppFloat from '@/components/layout/WhatsAppFloat';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import { getCategories } from '@/lib/products';
+import { getNavigationCategories } from '@/lib/catalog';
 import { getCurrentUser } from '@/lib/auth';
 import { SITE } from '@/lib/constants';
 
@@ -97,7 +98,11 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [categories, user] = await Promise.all([getCategories(), getCurrentUser()]);
+  const [categories, navigationCategories, user] = await Promise.all([
+    getCategories(),
+    getNavigationCategories(),
+    getCurrentUser(),
+  ]);
 
   const organizationSchema = {
     '@context': 'https://schema.org',
@@ -151,12 +156,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             >
               Skip to content
             </a>
-            <Header categories={categories} user={user} />
-            <CategoryBar categories={categories} />
+            <Header categories={navigationCategories} user={user} />
+            <CategoryBar categories={navigationCategories} />
             <main id="main-content" className="min-h-[60vh]">
               {children}
             </main>
-            <Footer categories={categories} />
+            <Footer categories={navigationCategories} />
             <WhatsAppFloat />
           </WishlistProvider>
         </CartProvider>

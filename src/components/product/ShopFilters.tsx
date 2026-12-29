@@ -5,12 +5,16 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AdjustmentsHorizontalIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import type { Category } from '@/types';
+import type { AttributeFacet } from '@/lib/catalog';
 import { cn } from '@/lib/format';
 
 interface ShopFiltersProps {
   categories: Category[];
   activeCategory?: string;
   hideCategories?: boolean;
+  facets?: AttributeFacet[];
+  subcategories?: Category[];
+  activeSubcategory?: string;
 }
 
 const PRICE_RANGES = [
@@ -20,7 +24,14 @@ const PRICE_RANGES = [
   { label: 'Over Rs. 10,000', min: 10000, max: undefined },
 ];
 
-export default function ShopFilters({ categories, activeCategory, hideCategories = false }: ShopFiltersProps) {
+export default function ShopFilters({
+  categories,
+  activeCategory,
+  hideCategories = false,
+  facets = [],
+  subcategories = [],
+  activeSubcategory,
+}: ShopFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -29,9 +40,15 @@ export default function ShopFilters({ categories, activeCategory, hideCategories
   const [minPrice, setMinPrice] = useState(searchParams.get('min') || '');
   const [maxPrice, setMaxPrice] = useState(searchParams.get('max') || '');
   const [onSale, setOnSale] = useState(searchParams.get('sale') === '1');
+  const [inStock, setInStock] = useState(searchParams.get('stock') === 'in');
 
   const hasFilters = Boolean(
-    searchParams.get('q') || searchParams.get('min') || searchParams.get('max') || searchParams.get('sale')
+    searchParams.get('q') ||
+      searchParams.get('min') ||
+      searchParams.get('max') ||
+      searchParams.get('sale') ||
+      searchParams.get('stock') ||
+      [...searchParams.keys()].some((key) => key.startsWith('attr_'))
   );
 
   function pushParams(mutator: (params: URLSearchParams) => void) {
@@ -53,8 +70,18 @@ export default function ShopFilters({ categories, activeCategory, hideCategories
       else params.delete('max');
       if (onSale) params.set('sale', '1');
       else params.delete('sale');
+      if (inStock) params.set('stock', 'in');
+      else params.delete('stock');
     });
     setOpen(false);
+  }
+
+  function toggleAttribute(facetKey: string, value: string) {
+    const paramKey = `attr_${facetKey}`;
+    pushParams((params) => {
+      if (params.get(paramKey) === value) params.delete(paramKey);
+      else params.set(paramKey, value);
+    });
   }
 
   function clearAll() {
@@ -62,6 +89,7 @@ export default function ShopFilters({ categories, activeCategory, hideCategories
     setMinPrice('');
     setMaxPrice('');
     setOnSale(false);
+    setInStock(false);
     router.push(pathname);
   }
 
@@ -83,7 +111,7 @@ export default function ShopFilters({ categories, activeCategory, hideCategories
         </div>
 
         <div>
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-charcoal-500">Price range (Rs.)</p>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-charcoal-500">Price (Rs.)</p>
           <div className="flex items-center gap-2">
             <input
               aria-label="Minimum price"
@@ -128,15 +156,26 @@ export default function ShopFilters({ categories, activeCategory, hideCategories
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-gray-200 px-3 py-2.5">
-          <input
-            type="checkbox"
-            checked={onSale}
-            onChange={(event) => setOnSale(event.target.checked)}
-            className="h-4 w-4 rounded border-gray-300 text-ruby-600 focus:ring-ruby-500"
-          />
-          <span className="text-sm text-charcoal-700">Only show items on sale</span>
-        </label>
+        <div className="space-y-2">
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-gray-200 px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={inStock}
+              onChange={(event) => setInStock(event.target.checked)}
+              className="h-4 w-4 rounded border-gray-300 text-ruby-600 focus:ring-ruby-500"
+            />
+            <span className="text-sm text-charcoal-700">In stock only</span>
+          </label>
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-gray-200 px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={onSale}
+              onChange={(event) => setOnSale(event.target.checked)}
+              className="h-4 w-4 rounded border-gray-300 text-ruby-600 focus:ring-ruby-500"
+            />
+            <span className="text-sm text-charcoal-700">Only show items on sale</span>
+          </label>
+        </div>
 
         <div className="flex gap-2">
           <button type="submit" className="btn-primary flex-1 py-2 text-sm">
@@ -150,7 +189,69 @@ export default function ShopFilters({ categories, activeCategory, hideCategories
         </div>
       </form>
 
-      {!hideCategories && (
+      {subcategories.length > 0 && (
+        <div className="border-t border-gray-100 pt-5">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-charcoal-500">In this collection</p>
+          <ul className="space-y-1">
+            <li>
+              <Link
+                href={pathname}
+                className={cn(
+                  'block rounded-lg px-3 py-2 text-sm transition',
+                  !activeSubcategory ? 'bg-ruby-50 font-semibold text-ruby-700' : 'text-charcoal-600 hover:bg-gray-50'
+                )}
+              >
+                Shop all
+              </Link>
+            </li>
+            {subcategories.map((sub) => (
+              <li key={sub.id}>
+                <Link
+                  href={sub.path ?? `/${sub.slug}`}
+                  className={cn(
+                    'flex items-center justify-between rounded-lg px-3 py-2 text-sm transition',
+                    activeSubcategory === sub.slug
+                      ? 'bg-ruby-50 font-semibold text-ruby-700'
+                      : 'text-charcoal-600 hover:bg-gray-50'
+                  )}
+                >
+                  <span>{sub.name}</span>
+                  <span className="text-[10px] text-charcoal-400">{sub.productCount ?? 0}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {facets.map((facet) => (
+        <div key={facet.key} className="border-t border-gray-100 pt-5">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-charcoal-500">{facet.label}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {facet.values.map((option) => {
+              const active = searchParams.get(`attr_${facet.key}`) === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => toggleAttribute(facet.key, option.value)}
+                  aria-pressed={active}
+                  className={cn(
+                    'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                    active
+                      ? 'border-ruby-600 bg-ruby-600 text-white'
+                      : 'border-gray-200 bg-white text-charcoal-600 hover:border-ruby-300 hover:text-ruby-700'
+                  )}
+                >
+                  {option.value}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
+      {!hideCategories && subcategories.length === 0 && (
         <div className="border-t border-gray-100 pt-5">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-charcoal-500">Categories</p>
           <ul className="space-y-1">
@@ -168,7 +269,7 @@ export default function ShopFilters({ categories, activeCategory, hideCategories
             {categories.map((category) => (
               <li key={category.id}>
                 <Link
-                  href={`/category/${category.slug}`}
+                  href={category.path ?? `/${category.slug}`}
                   className={cn(
                     'flex items-center justify-between rounded-lg px-3 py-2 text-sm transition',
                     activeCategory === category.slug
@@ -205,7 +306,7 @@ export default function ShopFilters({ categories, activeCategory, hideCategories
       </div>
 
       <aside className="hidden lg:block">
-        <div className="sticky top-32 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">{panel}</div>
+        <div className="sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">{panel}</div>
       </aside>
 
       {open && (

@@ -148,6 +148,26 @@ function applyMigrations(database: DatabaseSync) {
     markApplied('idx_orders_fulfillment');
   }
 
+  // Hierarchical category system: additive columns so existing databases keep
+  // all current products while supporting parent/child departments.
+  const categoryColumns = columnNames(database, 'categories');
+  const addedCategoryColumns: Array<[string, string]> = [
+    ['parent_id', 'TEXT REFERENCES categories(id) ON DELETE SET NULL'],
+    ['short_description', 'TEXT'],
+    ['banner_image_url', 'TEXT'],
+    ['is_featured', 'INTEGER NOT NULL DEFAULT 0'],
+    ["seasonal_visibility", "TEXT NOT NULL DEFAULT 'all'"],
+  ];
+  for (const [column, definition] of addedCategoryColumns) {
+    if (!categoryColumns.includes(column)) {
+      database.exec(`ALTER TABLE categories ADD COLUMN ${column} ${definition}`);
+    }
+  }
+  if (!appliedStatement.get('idx_categories_parent')) {
+    database.exec('CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_id, sort_order)');
+    markApplied('idx_categories_parent');
+  }
+
   // Re-running the current schema is fully idempotent (CREATE TABLE IF NOT
   // EXISTS / INSERT OR IGNORE). It heals any missing feature table on an
   // existing database even when the applied_imports ledger is out of sync,
@@ -160,6 +180,8 @@ function applyMigrations(database: DatabaseSync) {
     'email_logs',
     'customer_messages',
     'url_redirects',
+    'category_faqs',
+    'search_logs',
   ];
   if (
     !appliedStatement.get(currentSchemaMarker) ||
@@ -197,6 +219,8 @@ function applyMigrations(database: DatabaseSync) {
     'email_logs',
     'customer_messages',
     'url_redirects',
+    'category_faqs',
+    'search_logs',
   ];
   const needsUpgrade =
     !appliedStatement.get(upgradeFile) || upgradeTables.some((table) => !hasTable(database, table));
@@ -264,6 +288,28 @@ function applyMigrations(database: DatabaseSync) {
     } catch (error) {
       database.exec('ROLLBACK;');
       throw error;
+    }
+  }
+
+  // Canonical 8-department taxonomy, 29 subcategories, unique SEO copy, FAQs
+  // and deterministic real-product assignments. Ledger-gated so it never
+  // overwrites administrator edits on subsequent starts.
+  const taxonomyFile = 'category-system.sql';
+  if (
+    fs.existsSync(path.join(projectRoot, 'database', taxonomyFile)) &&
+    !appliedStatement.get(taxonomyFile)
+  ) {
+    database.exec('PRAGMA foreign_keys = OFF;');
+    database.exec('BEGIN IMMEDIATE;');
+    try {
+      runSqlFile(database, projectRoot, `database/${taxonomyFile}`);
+      markApplied(taxonomyFile);
+      database.exec('COMMIT;');
+    } catch (error) {
+      database.exec('ROLLBACK;');
+      throw error;
+    } finally {
+      database.exec('PRAGMA foreign_keys = ON;');
     }
   }
 }

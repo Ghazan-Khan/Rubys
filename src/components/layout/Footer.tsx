@@ -19,14 +19,19 @@ export default function Footer({ categories = [] }: FooterProps) {
   if (pathname.startsWith('/admin')) return null;
 
   const shopLinks = categories.length
-    ? categories.map((category) => ({ label: category.name, href: `/category/${category.slug}` }))
+    ? categories.map((category) => ({
+        label: category.name,
+        href: category.path ?? `/${category.slug}`,
+      }))
     : [
-        { label: 'Clothing & Fashion', href: '/category/clothing-fashion' },
-        { label: 'Beauty & Skincare', href: '/category/beauty-skincare' },
-        { label: 'Bags & Accessories', href: '/category/bags-accessories' },
-        { label: 'Jewellery & Watches', href: '/category/jewellery-watches' },
-        { label: 'Shoes & Footwear', href: '/category/shoes-footwear' },
-        { label: 'Undergarments', href: '/category/undergarments' },
+        { label: 'Beauty & Personal Care', href: '/beauty-personal-care' },
+        { label: 'Wellness & Comfort', href: '/wellness-comfort' },
+        { label: 'Jewelry & Accessories', href: '/jewelry-accessories' },
+        { label: 'Hair Care & Styling', href: '/hair-care-styling' },
+        { label: 'Fashion & Loungewear', href: '/fashion-loungewear' },
+        { label: 'Footwear Accessories', href: '/footwear-accessories' },
+        { label: 'Travel & Organization', href: '/travel-organization' },
+        { label: 'Seasonal & Gifts', href: '/seasonal-gifts' },
       ];
 
   const helpLinks = [

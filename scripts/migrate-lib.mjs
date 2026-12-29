@@ -65,6 +65,21 @@ export function runMigrations(db, { log = () => {} } = {}) {
 
   db.exec('CREATE INDEX IF NOT EXISTS idx_orders_status_updated ON orders(status, status_updated_at DESC)');
 
+  const categoryColumns = db.prepare('PRAGMA table_info(categories)').all();
+  const addedCategoryColumns = [
+    ['parent_id', 'TEXT REFERENCES categories(id) ON DELETE SET NULL'],
+    ['short_description', 'TEXT'],
+    ['banner_image_url', 'TEXT'],
+    ['is_featured', 'INTEGER NOT NULL DEFAULT 0'],
+    ['seasonal_visibility', "TEXT NOT NULL DEFAULT 'all'"],
+  ];
+  for (const [column, definition] of addedCategoryColumns) {
+    if (!categoryColumns.some((entry) => entry.name === column)) {
+      db.exec(`ALTER TABLE categories ADD COLUMN ${column} ${definition}`);
+      log(`Added categories.${column}`);
+    }
+  }
+
   // Current schema is idempotent; re-running it heals missing feature tables
   // on existing databases even if the applied_imports ledger is out of sync.
   const schemaPath = path.join(root, 'database.sql');
@@ -137,6 +152,24 @@ export function runMigrations(db, { log = () => {} } = {}) {
     } catch (error) {
       db.exec('ROLLBACK;');
       throw error;
+    }
+  }
+
+  const taxonomyFile = 'category-system.sql';
+  const taxonomyPath = path.join(root, 'database', taxonomyFile);
+  if (fs.existsSync(taxonomyPath) && !isImportApplied(db, taxonomyFile)) {
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(fs.readFileSync(taxonomyPath, 'utf8'));
+      db.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run(taxonomyFile);
+      db.exec('COMMIT;');
+      log(`Applied ${taxonomyFile}`);
+    } catch (error) {
+      db.exec('ROLLBACK;');
+      throw error;
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON;');
     }
   }
 }
