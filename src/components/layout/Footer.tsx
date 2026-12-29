@@ -59,7 +59,7 @@ export default function Footer({ categories = [] }: FooterProps) {
           <div className="lg:col-span-2">
             <Link href="/" className="inline-flex items-center gap-2.5 sm:gap-3 transition-opacity hover:opacity-90" aria-label="Ruby's.pk home">
               <Image
-                src="/images/logo.webp"
+                src="/images/logo-dark.webp"
                 alt="Ruby's.pk — Women's Fashion & Boutique"
                 width={160}
                 height={82}

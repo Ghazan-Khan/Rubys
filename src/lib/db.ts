@@ -213,6 +213,38 @@ function applyMigrations(database: DatabaseSync) {
     }
   }
 
+  // Guarantee the requested admin login on databases that already ran
+  // migrations.sql before the admin password was set. The stored value is a
+  // scrypt hash; the plain password never appears in source control.
+  const adminMarker = 'admin-login-shop@rubys.pk';
+  if (!appliedStatement.get(adminMarker)) {
+    const adminHash =
+      'scrypt$8fcc3dc145225d3dadc7aafeb9c340ed$7789138bd2d7200e6508e38bf80ce3f023f1b6cf96ce9e6710daf44b42d59ed5747e1f9b8b45d982302af629e019df8dcfe0d910e0b63eaf20bdbf6880ab4976';
+    database.exec('BEGIN IMMEDIATE;');
+    try {
+      database
+        .prepare(
+          `UPDATE users
+           SET email = 'shop@rubys.pk', password_hash = ?, role = 'admin', is_active = 1
+           WHERE email COLLATE NOCASE = 'shop@rubys.pk'`
+        )
+        .run(adminHash);
+      if (!database.prepare('SELECT 1 AS ok FROM users WHERE email = ? COLLATE NOCASE').get('shop@rubys.pk')) {
+        database
+          .prepare(
+            `INSERT INTO users (id, first_name, last_name, email, phone, password_hash, role, email_verified, phone_verified, is_active)
+             VALUES ('admin-root-01', 'Ghazan', 'Khan', 'shop@rubys.pk', '03133331110', ?, 'admin', 1, 1, 1)`
+          )
+          .run(adminHash);
+      }
+      markApplied(adminMarker);
+      database.exec('COMMIT;');
+    } catch (error) {
+      database.exec('ROLLBACK;');
+      throw error;
+    }
+  }
+
   for (const file of [
     'beauty-skincare-catalog.sql',
     'clothing-fashion-catalog.sql',

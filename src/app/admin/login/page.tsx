@@ -21,7 +21,7 @@ export default async function AdminLoginPage() {
         <div className="mb-6 text-center">
           <div className="inline-flex items-center justify-center gap-3">
             <Image
-              src="/images/logo.webp"
+              src="/images/logo-dark.webp"
               alt="Ruby's.pk Admin"
               width={140}
               height={72}

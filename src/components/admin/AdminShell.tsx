@@ -85,7 +85,7 @@ export default function AdminShell({ user, children }: AdminShellProps) {
       <div className="flex h-16 items-center gap-3 border-b border-white/10 px-4">
         <Link href="/admin" className="inline-flex items-center gap-2">
           <Image
-            src="/images/logo.webp"
+            src="/images/logo-dark.webp"
             alt="Ruby's.pk Admin"
             width={100}
             height={52}
