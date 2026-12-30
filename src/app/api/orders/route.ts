@@ -1,14 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { createOrder, getOrderByNumber, OrderError } from '@/lib/orders';
-import { PAYMENT_METHODS, PROVINCES } from '@/lib/constants';
+import { PROVINCES, getShippingZone } from '@/lib/constants';
+import { isPaymentMethodAvailable } from '@/lib/payments';
 import { sendOrderConfirmationEmail } from '@/lib/email';
 import { isValidEmail, isValidPakistaniPhone } from '@/lib/format';
+import { guardPublicPost } from '@/lib/security';
 import type { PaymentMethod } from '@/types';
 
 const LAST_ORDER_COOKIE = 'rubys_last_order';
 
 export async function POST(request: Request) {
+  const blocked = guardPublicPost(request, 'order-create', 10, 600);
+  if (blocked) return blocked;
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -39,8 +44,11 @@ export async function POST(request: Request) {
   const couponCode = typeof body.couponCode === 'string' ? body.couponCode.trim() : '';
   const paymentMethod = typeof body.paymentMethod === 'string' ? body.paymentMethod : 'cod';
 
-  if (!firstName || !lastName) {
+  if (!firstName || !lastName || firstName.length > 60 || lastName.length > 60) {
     return NextResponse.json({ success: false, message: 'Please enter your full name.' }, { status: 400 });
+  }
+  if (addressLine1.length > 250 || addressLine2.length > 250 || notes.length > 1000 || postalCode.length > 12) {
+    return NextResponse.json({ success: false, message: 'Please shorten your address or order notes.' }, { status: 400 });
   }
   if (!isValidEmail(email)) {
     return NextResponse.json({ success: false, message: 'Please enter a valid email address.' }, { status: 400 });
@@ -57,8 +65,21 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-  if (!PAYMENT_METHODS.some((method) => method.id === paymentMethod)) {
-    return NextResponse.json({ success: false, message: 'Please choose a valid payment method.' }, { status: 400 });
+  const zone = getShippingZone(province);
+  if (!zone.cities.includes(city)) {
+    return NextResponse.json(
+      { success: false, message: 'Please choose a city we deliver to in your province.' },
+      { status: 400 }
+    );
+  }
+  if (!isPaymentMethodAvailable(paymentMethod)) {
+    return NextResponse.json({ success: false, message: 'Please choose an available payment method.' }, { status: 400 });
+  }
+  if (body.acceptedTerms !== true) {
+    return NextResponse.json(
+      { success: false, message: 'Please accept the terms and conditions to place your order.' },
+      { status: 400 }
+    );
   }
   if (items.length === 0 || items.some((item) => !item.productId || !Number.isFinite(item.quantity))) {
     return NextResponse.json({ success: false, message: 'Your cart is empty or invalid.' }, { status: 400 });
@@ -112,7 +133,7 @@ export async function POST(request: Request) {
     if (error instanceof OrderError) {
       return NextResponse.json({ success: false, message: error.message }, { status: error.status });
     }
-    console.error('Order creation failed', error);
+    console.error('Order creation failed');
     return NextResponse.json(
       { success: false, message: 'Could not place your order right now. Please try again.' },
       { status: 500 }

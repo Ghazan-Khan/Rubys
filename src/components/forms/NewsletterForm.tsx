@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { CheckCircleIcon } from '@heroicons/react/24/solid';
+import { trackEvent } from '@/lib/analytics';
 
 interface NewsletterFormProps {
   compact?: boolean;
@@ -22,7 +23,7 @@ export default function NewsletterForm({ compact = false }: NewsletterFormProps)
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
-      const data = (await response.json()) as { success?: boolean; message?: string };
+      const data = (await response.json()) as { success?: boolean; message?: string; alreadySubscribed?: boolean };
       if (!response.ok || !data.success) {
         setStatus('error');
         setMessage(data.message || 'Could not subscribe. Please try again.');
@@ -30,6 +31,7 @@ export default function NewsletterForm({ compact = false }: NewsletterFormProps)
       }
       setStatus('success');
       setMessage(data.message || "You're subscribed. Welcome to Ruby's.pk!");
+      if (!data.alreadySubscribed) trackEvent('newsletter_subscribe', { method: 'website' });
       setEmail('');
     } catch {
       setStatus('error');

@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { PencilSquareIcon, PlusIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import type { AdminBlogPost } from '@/lib/admin';
 import { formatDateTime } from '@/lib/format';
+import { JOURNAL_CATEGORY_NAMES } from '@/lib/journal';
 
 interface BlogManagerProps {
   initialPosts: AdminBlogPost[];
 }
 
-const CATEGORIES = ['Clothing & Fashion', 'Beauty & Skincare', 'Bags & Accessories', 'Jewellery & Watches', 'Shoes & Footwear', 'Undergarments', 'Buying Guides'];
+const CATEGORIES = JOURNAL_CATEGORY_NAMES;
 const EMOJIS = ['👗', '💄', '👜', '✨', '👠', '🌸', '🧴', '🎀', '💎', '💅', '🛍️', '📝'];
 
 export default function BlogManager({ initialPosts }: BlogManagerProps) {

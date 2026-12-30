@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getProductById, addReview } from '@/lib/products';
+import { crossOriginResponse, isSameOrigin, rateLimit, rateLimitResponse } from '@/lib/security';
 
 // Reviews are request-specific; never evaluate this route at build time.
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return crossOriginResponse();
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(
@@ -13,6 +15,8 @@ export async function POST(request: Request) {
       { status: 401 }
     );
   }
+
+  if (!rateLimit(`review:${user.id}`, 5, 60 * 60 * 1000)) return rateLimitResponse(3600);
 
   let body: Record<string, unknown>;
   try {

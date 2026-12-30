@@ -18,6 +18,7 @@ dist/
 
 # Local database (schema and seed are committed)
 data/*.db*
+backups/
 
 # Logs and OS files
 npm-debug.log*

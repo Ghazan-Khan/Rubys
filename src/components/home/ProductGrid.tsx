@@ -24,17 +24,18 @@ export default function ProductGrid({
   if (products.length === 0) return null;
 
   return (
-    <section className={cn('py-14', className)}>
+    <section className={cn('py-14 sm:py-20', className)}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
           <div>
-            {eyebrow && (
-              <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-ruby-600">{eyebrow}</p>
-            )}
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-charcoal-900 sm:text-3xl">{title}</h2>
-            {subtitle && <p className="mt-2 max-w-xl text-sm text-charcoal-500">{subtitle}</p>}
+            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+            <h2 className="section-title mt-2">{title}</h2>
+            {subtitle && <p className="mt-3 max-w-xl text-sm leading-6 text-muted">{subtitle}</p>}
           </div>
-          <Link href={href} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ruby-600 hover:text-ruby-700">
+          <Link
+            href={href}
+            className="inline-flex items-center gap-1.5 border-b border-ruby-300 pb-0.5 text-sm font-semibold text-ruby-700 transition hover:border-ruby-700"
+          >
             View all
             <ArrowRightIcon className="h-4 w-4" />
           </Link>

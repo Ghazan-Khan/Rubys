@@ -14,7 +14,7 @@ export default function ShippingPolicyPage() {
       eyebrow="Help & information"
       title="Shipping & delivery"
       description="Where we deliver, how long it takes and what it costs. We dispatch from Peshawar to every province in Pakistan."
-      lastUpdated="1 November 2026"
+      lastUpdated="30 December 2026"
       sections={[
         {
           title: 'Dispatch times',
@@ -35,7 +35,7 @@ export default function ShippingPolicyPage() {
         {
           title: 'Cash on Delivery',
           paragraphs: [
-            'Cash on Delivery (COD) is available across Pakistan. Please keep the exact amount ready for the courier where possible. Our courier partners may charge an additional fee for re-delivery after a failed attempt.',
+            'Cash on Delivery (COD) is available across Pakistan. A Rs. 100 Cash on Delivery handling fee applies to COD orders and is shown in your order summary at checkout. Please keep the exact amount ready for the courier where possible. Our courier partners may charge an additional fee for re-delivery after a failed attempt.',
           ],
         },
         {

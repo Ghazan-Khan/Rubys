@@ -56,7 +56,7 @@ export default function LoginForm({ redirectTo = '/account' }: { redirectTo?: st
       <div>
         <div className="flex items-center justify-between">
           <label htmlFor="login-password" className="label-field">Password</label>
-          <Link href="/contact-us" className="mb-1.5 text-[11px] font-medium text-ruby-600 hover:underline">
+          <Link href="/account/forgot-password" className="mb-1.5 text-[11px] font-medium text-ruby-600 hover:underline">
             Forgot password?
           </Link>
         </div>

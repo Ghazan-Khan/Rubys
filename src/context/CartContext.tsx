@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { CartItem, Coupon, Product } from '@/types';
 import { calculateDiscount } from '@/lib/pricing';
 import { effectivePrice } from '@/lib/format';
+import { ANALYTICS_CURRENCY, trackEvent } from '@/lib/analytics';
 
 const CART_STORAGE_KEY = 'rubys_cart_v1';
 
@@ -66,6 +67,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [coupon, setCoupon] = useState<StoredCoupon | null>(null);
   const [ready, setReady] = useState(false);
+  const itemsRef = useRef<CartItem[]>([]);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
 
   useEffect(() => {
     const stored = loadCart();
@@ -80,6 +86,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, coupon, ready]);
 
   const addItem = useCallback((product: Product, quantity = 1) => {
+    const addedQuantity = Math.min(quantity, Math.max(product.stockQuantity, 1), 20);
+    const unitPrice = effectivePrice(product.price, product.salePrice);
     setItems((current) => {
       const existing = current.find((item) => item.id === product.id);
       if (existing) {
@@ -91,16 +99,65 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
       return [
         ...current,
-        toCartItem(product, Math.min(quantity, Math.max(product.stockQuantity, 1), 20)),
+        toCartItem(product, addedQuantity),
       ];
+    });
+    trackEvent('add_to_cart', {
+      currency: ANALYTICS_CURRENCY,
+      value: unitPrice * addedQuantity,
+      items: [
+        {
+          item_id: product.id,
+          item_name: product.name,
+          item_category: product.categoryName ?? undefined,
+          price: unitPrice,
+          quantity: addedQuantity,
+        },
+      ],
     });
   }, []);
 
   const removeItem = useCallback((id: string) => {
+    const existing = itemsRef.current.find((item) => item.id === id);
+    if (existing) {
+      trackEvent('remove_from_cart', {
+        currency: ANALYTICS_CURRENCY,
+        value: existing.price * existing.quantity,
+        items: [
+          {
+            item_id: existing.id,
+            item_name: existing.name,
+            item_category: existing.categoryName ?? undefined,
+            price: existing.price,
+            quantity: existing.quantity,
+          },
+        ],
+      });
+    }
     setItems((current) => current.filter((item) => item.id !== id));
   }, []);
 
   const updateQuantity = useCallback((id: string, quantity: number) => {
+    const existing = itemsRef.current.find((item) => item.id === id);
+    if (existing) {
+      const nextQuantity = Math.max(0, Math.min(quantity, Math.max(existing.stockQuantity, 1), 20));
+      const removedQuantity = existing.quantity - nextQuantity;
+      if (removedQuantity > 0) {
+        trackEvent('remove_from_cart', {
+          currency: ANALYTICS_CURRENCY,
+          value: existing.price * removedQuantity,
+          items: [
+            {
+              item_id: existing.id,
+              item_name: existing.name,
+              item_category: existing.categoryName ?? undefined,
+              price: existing.price,
+              quantity: removedQuantity,
+            },
+          ],
+        });
+      }
+    }
     setItems((current) =>
       current
         .map((item) =>
@@ -113,6 +170,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearCart = useCallback(() => {
+    const current = itemsRef.current;
+    if (current.length > 0) {
+      trackEvent('remove_from_cart', {
+        currency: ANALYTICS_CURRENCY,
+        value: current.reduce((sum, item) => sum + item.price * item.quantity, 0),
+        items: current.map((item) => ({
+          item_id: item.id,
+          item_name: item.name,
+          item_category: item.categoryName ?? undefined,
+          price: item.price,
+          quantity: item.quantity,
+        })),
+      });
+    }
     setItems([]);
     setCoupon(null);
   }, []);
@@ -156,6 +227,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           return { success: false, message: data.message || 'This coupon could not be applied.' };
         }
         setCoupon(data.coupon);
+        trackEvent('coupon_applied', {
+          coupon_code: data.coupon.code,
+          discount: Number(data.discount || 0),
+          currency: ANALYTICS_CURRENCY,
+        });
         return {
           success: true,
           message: `Coupon applied — you save Rs. ${Number(data.discount || 0).toLocaleString('en-PK')}.`,

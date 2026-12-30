@@ -5,10 +5,13 @@ import { cookies } from 'next/headers';
 import { CheckCircleIcon, ClockIcon, EnvelopeIcon, TruckIcon } from '@heroicons/react/24/outline';
 import OrderSummaryCard from '@/components/orders/OrderSummaryCard';
 import OrderTimeline from '@/components/orders/OrderTimeline';
+import PurchaseTracker from '@/components/analytics/PurchaseTracker';
+import TrackedWhatsAppLink from '@/components/analytics/TrackedWhatsAppLink';
 import { getCurrentUser } from '@/lib/auth';
 import { getOrderByNumber } from '@/lib/orders';
-import { PAYMENT_METHODS } from '@/lib/constants';
+import { getPaymentMethodDetails } from '@/lib/payments';
 import { formatPKR } from '@/lib/format';
+import { WHATSAPP_URL } from '@/lib/constants';
 
 type Params = Promise<{ orderNumber: string }>;
 
@@ -44,10 +47,28 @@ export default async function OrderConfirmationPage({ params }: { params: Params
     );
   }
 
-  const payment = PAYMENT_METHODS.find((method) => method.id === order.paymentMethod);
+  const payment = getPaymentMethodDetails(order.paymentMethod);
+  const purchaseItems = (order.items ?? []).map((item) => ({
+    itemId: item.productId ?? item.productSku,
+    itemName: item.productName,
+    quantity: item.quantity,
+    price: item.unitPrice,
+  }));
+  const paymentWhatsAppHref = `${WHATSAPP_URL}?text=${encodeURIComponent(
+    `Hello Ruby's.pk, here is the payment receipt for order ${order.orderNumber} (${formatPKR(order.totalAmount)}).`
+  )}`;
 
   return (
     <>
+      <PurchaseTracker
+        transactionId={order.orderNumber}
+        value={order.totalAmount}
+        shipping={order.shippingAmount}
+        tax={order.taxAmount}
+        coupon={order.couponCode}
+        paymentMethod={order.paymentMethod}
+        items={purchaseItems}
+      />
       <section className="border-b border-gray-100 bg-gradient-to-br from-emerald-50 via-white to-ruby-50">
         <div className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 lg:px-8">
           <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
@@ -58,8 +79,8 @@ export default async function OrderConfirmationPage({ params }: { params: Params
             Thank you, {order.shippingFullName.split(' ')[0]}!
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-charcoal-600">
-            We have received order <span className="font-bold text-charcoal-900">{order.orderNumber}</span> and
-            sent a confirmation to {order.guestEmail || 'your email address'}. Our team will confirm it shortly.
+            We have received order <span className="font-bold text-charcoal-900">{order.orderNumber}</span>.
+            Our team will contact you on {order.shippingPhone} to confirm it. Keep this order number for tracking.
           </p>
 
           <div className="mx-auto mt-6 grid max-w-lg grid-cols-3 gap-2 text-center">
@@ -83,17 +104,26 @@ export default async function OrderConfirmationPage({ params }: { params: Params
       </section>
 
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
-        {order.paymentMethod !== 'cod' && (
+        {order.paymentMethod !== 'cod' && payment && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
             <h2 className="text-sm font-bold text-amber-900">Next step: complete your payment</h2>
             <p className="mt-1.5 text-xs leading-5 text-amber-800">
-              You selected <strong>{payment?.label || order.paymentMethod}</strong>. Please send{' '}
-              <strong>{formatPKR(order.totalAmount)}</strong> using the details our team will share on
-              WhatsApp/email. Your order is confirmed once payment is received.
+              You selected <strong>{payment.label}</strong>. Please send{' '}
+              <strong>{formatPKR(order.totalAmount)}</strong> using the account below, then share the receipt
+              with us on WhatsApp. Your order ships once payment is confirmed.
             </p>
-            <Link href="/contact-us" className="mt-3 inline-block text-xs font-semibold text-amber-900 underline">
-              Contact us for payment details →
-            </Link>
+            <ul className="mt-2 space-y-0.5 text-xs font-semibold text-amber-900">
+              {payment.details.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <TrackedWhatsAppLink
+              href={paymentWhatsAppHref}
+              placement="order_confirmation_payment"
+              className="mt-3 inline-block text-xs font-semibold text-amber-900 underline"
+            >
+              Send payment receipt on WhatsApp →
+            </TrackedWhatsAppLink>
           </div>
         )}
 

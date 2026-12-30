@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
+import HeroBanner from '@/components/home/HeroBanner';
 import TrustIndicators from '@/components/home/TrustIndicators';
 import FeaturedCategories from '@/components/home/FeaturedCategories';
 import ProductGrid from '@/components/home/ProductGrid';
 import SlimPromoBanner from '@/components/home/SlimPromoBanner';
-import Testimonials from '@/components/home/Testimonials';
+import TrendingCollections from '@/components/home/TrendingCollections';
+import HomeReviews from '@/components/home/HomeReviews';
 import BlogPreview from '@/components/home/BlogPreview';
 import Newsletter from '@/components/home/Newsletter';
-import { getBlogPosts, getCategories } from '@/lib/products';
+import { getBlogPosts, getCategories, getProducts, getRecentReviews } from '@/lib/products';
+import { getCategoryTree, getRealBestSellers } from '@/lib/catalog';
 import {
   getActiveBanner,
   getHomeFeaturedProducts,
@@ -17,7 +20,7 @@ import {
 export async function generateMetadata(): Promise<Metadata> {
   const settings = getSiteSettings();
   return {
-    title: settings.metaTitle,
+    title: { absolute: settings.metaTitle },
     description: settings.metaDescription,
     alternates: { canonical: '/' },
     openGraph: {
@@ -45,31 +48,68 @@ export default function Home() {
   const topBanner = getActiveBanner('home-top');
   const secondBanner = getActiveBanner('home-second');
   const posts = getBlogPosts(3);
+  const tree = getCategoryTree();
+  const bestSellers = getRealBestSellers(8);
+  const saleProducts = getProducts({ onSale: true, limit: 4, sort: 'newest' });
+  const reviews = getRecentReviews(3);
+
+  // Bestsellers need enough real order history; otherwise show a neutral featured grid.
+  const showBestsellers = bestSellers.length >= 4;
+  const trending = [...tree.byId.values()]
+    .filter((category) => category.parentId && (category.productCount ?? 0) > 0)
+    .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0))
+    .slice(0, 6);
 
   return (
     <>
-      <SlimPromoBanner banner={topBanner} headingLevel="h1" priority />
-      <TrustIndicators />
+      {topBanner && <SlimPromoBanner banner={topBanner} priority />}
+      <HeroBanner products={(showBestsellers ? bestSellers : featured).slice(0, 3)} />
       <FeaturedCategories categories={categories} />
-      <ProductGrid
-        eyebrow="Handpicked for you"
-        title="Featured products"
-        subtitle="Our most-loved pieces this month — tried, tested and ready to ship."
-        products={featured.slice(0, settings.featuredLimit)}
-        href="/shop?sort=featured"
-      />
-      <SlimPromoBanner banner={secondBanner} />
-      {settings.newArrivalsEnabled && (
+
+      {showBestsellers ? (
+        <ProductGrid
+          eyebrow="Based on real orders"
+          title="Bestsellers"
+          subtitle="The products our customers order most, ranked from real order history."
+          products={bestSellers}
+          href="/shop?sort=featured"
+        />
+      ) : (
+        <ProductGrid
+          eyebrow="Handpicked for you"
+          title="Featured products"
+          subtitle="A considered edit of pieces our team loves right now."
+          products={featured.slice(0, 8)}
+          href="/shop?sort=featured"
+        />
+      )}
+
+      {settings.newArrivalsEnabled && newArrivals.length > 0 && (
         <ProductGrid
           eyebrow="Just landed"
           title="New arrivals"
           subtitle="The latest additions to the Ruby's collection."
-          products={newArrivals}
+          products={newArrivals.slice(0, 8)}
           href="/shop?sort=newest"
-          className="bg-gray-50"
+          className="bg-blush/25"
         />
       )}
-      <Testimonials />
+
+      {saleProducts.length >= 2 && (
+        <ProductGrid
+          eyebrow="Promotional collection"
+          title="Genuine offers"
+          subtitle="Real reductions from the regular price. Each saving is shown on the product card."
+          products={saleProducts}
+          href="/sale"
+        />
+      )}
+
+      {secondBanner && <SlimPromoBanner banner={secondBanner} />}
+
+      <TrustIndicators />
+      <TrendingCollections collections={trending} />
+      <HomeReviews reviews={reviews} />
       <BlogPreview posts={posts} />
       <Newsletter />
     </>

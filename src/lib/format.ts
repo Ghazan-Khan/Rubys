@@ -5,6 +5,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/**
+ * Remove a trailing "| Ruby's.pk" so page titles are not doubled by the
+ * root layout title template.
+ */
+export function stripBrandSuffix(title: string): string {
+  return title.replace(/\s*[|\-–—]\s*Ruby['’]s\.pk\s*$/i, '').trim();
+}
+
 export function formatPKR(amount: number): string {
   return `Rs. ${Math.round(Number(amount) || 0).toLocaleString('en-PK')}`;
 }

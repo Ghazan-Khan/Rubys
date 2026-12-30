@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Inter, Noto_Nastaliq_Urdu, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/layout/Header';
 import CategoryBar from '@/components/layout/CategoryBar';
@@ -9,14 +10,40 @@ import { WishlistProvider } from '@/context/WishlistContext';
 import { getCategories } from '@/lib/products';
 import { getNavigationCategories } from '@/lib/catalog';
 import { getCurrentUser } from '@/lib/auth';
+import { getAvailablePaymentMethods } from '@/lib/payments';
+import Analytics from '@/components/analytics/Analytics';
+import ConsentBanner from '@/components/analytics/ConsentBanner';
+import CartReminder from '@/components/cart/CartReminder';
 import { SITE } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
+const sans = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
+const editorial = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-editorial',
+  display: 'swap',
+});
+
+const urdu = Noto_Nastaliq_Urdu({
+  subsets: ['arabic'],
+  weight: ['400', '600'],
+  variable: '--font-urdu',
+  display: 'swap',
+  preload: false,
+});
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#fb1b13',
+  themeColor: '#FFF9F5',
 };
 
 export const metadata: Metadata = {
@@ -41,7 +68,6 @@ export const metadata: Metadata = {
   creator: "Ruby's.pk",
   publisher: "Ruby's.pk",
   formatDetection: { email: false, address: false, telephone: false },
-  alternates: { canonical: '/' },
   icons: {
     icon: [
       { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
@@ -76,9 +102,10 @@ export const metadata: Metadata = {
       "Curated women's fashion, skincare, bags, footwear & jewellery with Cash on Delivery across Pakistan.",
     images: ['/images/logo-original.jpg'],
   },
+  // No site-wide index/follow here: pages are indexable by default, and this
+  // keeps the noindex meta that Next.js adds to 404 pages from conflicting
+  // with a second robots tag from the root layout.
   robots: {
-    index: true,
-    follow: true,
     googleBot: {
       index: true,
       follow: true,
@@ -88,14 +115,19 @@ export const metadata: Metadata = {
     },
   },
   verification: {
-    google:
-      process.env.NEXT_PUBLIC_GSC_VERIFICATION || 'J5lopPhv6XdgxwXvefl5VfeSkHoz7zWRmZWtACXAZ6E',
-    other: {
-      'msvalidate.01':
-        process.env.NEXT_PUBLIC_BING_VERIFICATION || 'D6453C964CDF856239883FC6662D42F3',
-    },
+    ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION
+      ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION }
+      : {}),
+    ...(process.env.NEXT_PUBLIC_BING_VERIFICATION
+      ? { other: { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_VERIFICATION } }
+      : {}),
   },
 };
+
+/** Escape "<" so data in JSON-LD cannot close the script element. */
+function jsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
+}
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [categories, navigationCategories, user] = await Promise.all([
@@ -103,14 +135,25 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     getNavigationCategories(),
     getCurrentUser(),
   ]);
+  const paymentLabels = getAvailablePaymentMethods().map((method) => method.label);
 
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'OnlineStore',
+    '@id': `${SITE.url}/#organization`,
     name: "Ruby's.pk",
     url: SITE.url,
+    logo: `${SITE.url}/images/logo.webp`,
+    image: `${SITE.url}/images/logo-original.jpg`,
     email: SITE.email,
     telephone: SITE.phone,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: SITE.phone,
+      contactType: 'customer service',
+      areaServed: 'PK',
+      availableLanguage: ['en', 'ur'],
+    },
     description:
       "Premium online shopping in Pakistan with a focus on Khyber Pakhtunkhwa. Cash on Delivery and nationwide delivery.",
     address: {
@@ -121,15 +164,18 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     },
     areaServed: 'Pakistan',
     currenciesAccepted: 'PKR',
-    paymentAccepted: 'Cash on Delivery, Bank Transfer, JazzCash, Easypaisa',
+    paymentAccepted: paymentLabels.join(', '),
     sameAs: [],
   };
 
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': `${SITE.url}/#website`,
     name: "Ruby's.pk",
     url: SITE.url,
+    inLanguage: 'en-PK',
+    publisher: { '@id': `${SITE.url}/#organization` },
     potentialAction: {
       '@type': 'SearchAction',
       target: `${SITE.url}/shop?q={search_term_string}`,
@@ -138,21 +184,21 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   };
 
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-white text-charcoal-900 antialiased">
+    <html lang="en" className={`${sans.variable} ${editorial.variable} ${urdu.variable}`}>
+      <body className="min-h-screen bg-ivory font-sans text-ink antialiased">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+          dangerouslySetInnerHTML={{ __html: jsonLd(organizationSchema) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+          dangerouslySetInnerHTML={{ __html: jsonLd(websiteSchema) }}
         />
         <CartProvider>
           <WishlistProvider>
             <a
               href="#main-content"
-              className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ruby-600 focus:shadow-lg"
+              className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ruby-700 focus:shadow-lg"
             >
               Skip to content
             </a>
@@ -161,7 +207,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <main id="main-content" className="min-h-[60vh]">
               {children}
             </main>
-            <Footer categories={navigationCategories} />
+            <Footer categories={navigationCategories} paymentLabels={paymentLabels} />
+            <Analytics />
+            <ConsentBanner />
+            <CartReminder />
             <WhatsAppFloat />
           </WishlistProvider>
         </CartProvider>

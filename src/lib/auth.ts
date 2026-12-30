@@ -1,6 +1,6 @@
 import { get, run } from '@/lib/db';
 import type { User } from '@/types';
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 
 type Row = Record<string, unknown>;
@@ -148,6 +148,56 @@ export function changePassword(userId: string, currentPassword: string, newPassw
     throw new AuthError('Your current password is incorrect.', 400);
   }
   run('UPDATE users SET password_hash = ? WHERE id = ?', [hashPassword(newPassword), userId]);
+}
+
+const RESET_TOKEN_MINUTES = 60;
+
+function hashResetToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+/** Creates a one-hour, single-use password reset token for an active account. */
+export function createPasswordResetToken(email: string): { token: string; user: User } | null {
+  const row = get<Row>(
+    'SELECT * FROM users WHERE email = ? COLLATE NOCASE AND is_active = 1',
+    [email.trim().toLowerCase()]
+  );
+  if (!row) return null;
+
+  const user = mapUser(row);
+  const token = randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_MINUTES * 60 * 1000).toISOString();
+
+  // Only the newest link stays valid.
+  run('DELETE FROM password_reset_tokens WHERE user_id = ?', [user.id]);
+  run(
+    'INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?)',
+    [randomUUID(), user.id, hashResetToken(token), expiresAt]
+  );
+
+  return { token, user };
+}
+
+/** Sets a new password from a valid reset token and signs out all existing sessions. */
+export function resetPasswordWithToken(token: string, newPassword: string): User {
+  const tokenHash = hashResetToken(token.trim());
+  const row = get<Row>(
+    `SELECT * FROM password_reset_tokens
+     WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?`,
+    [tokenHash, new Date().toISOString()]
+  );
+  if (!row) {
+    throw new AuthError('This reset link is invalid or has expired. Please request a new one.', 400);
+  }
+
+  const userId = String(row.user_id);
+  run('UPDATE users SET password_hash = ? WHERE id = ?', [hashPassword(newPassword), userId]);
+  run("UPDATE password_reset_tokens SET used_at = datetime('now') WHERE id = ?", [String(row.id)]);
+  run('DELETE FROM sessions WHERE user_id = ?', [userId]);
+
+  const user = getUserById(userId);
+  if (!user) throw new AuthError('This account is no longer available.', 404);
+  return user;
 }
 
 export const sessionCookieOptions = {

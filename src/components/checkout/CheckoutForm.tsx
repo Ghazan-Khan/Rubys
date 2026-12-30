@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -14,20 +14,22 @@ import {
 import { useCart } from '@/context/CartContext';
 import {
   COD_FEE,
-  PAYMENT_METHODS,
   PROVINCES,
   getPaymentFee,
   getShippingAmount,
   getShippingZone,
 } from '@/lib/constants';
 import { formatPKR, isValidEmail, isValidPakistaniPhone } from '@/lib/format';
+import type { AvailablePaymentMethod } from '@/lib/payments';
+import { ANALYTICS_CURRENCY, trackEvent } from '@/lib/analytics';
 import type { PaymentMethod, User } from '@/types';
 
 interface CheckoutFormProps {
   user: User | null;
+  methods: AvailablePaymentMethod[];
 }
 
-export default function CheckoutForm({ user }: CheckoutFormProps) {
+export default function CheckoutForm({ user, methods }: CheckoutFormProps) {
   const router = useRouter();
   const { items, ready, subtotal, discount, coupon, total, clearCart } = useCart();
 
@@ -41,7 +43,7 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
   const [city, setCity] = useState('Peshawar');
   const [postalCode, setPostalCode] = useState('');
   const [notes, setNotes] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(methods[0]?.id ?? 'cod');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -52,6 +54,39 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
   const grandTotal = total + shipping + codFee;
 
   const itemCount = useMemo(() => items.reduce((sum, item) => sum + item.quantity, 0), [items]);
+  const analyticsItems = useMemo(
+    () =>
+      items.map((item) => ({
+        item_id: item.id,
+        item_name: item.name,
+        item_category: item.categoryName ?? undefined,
+        price: item.price,
+        quantity: item.quantity,
+      })),
+    [items]
+  );
+  const beganCheckout = useRef(false);
+
+  useEffect(() => {
+    if (!ready || items.length === 0 || beganCheckout.current) return;
+    beganCheckout.current = true;
+    trackEvent('begin_checkout', {
+      currency: ANALYTICS_CURRENCY,
+      value: total,
+      coupon: coupon?.code,
+      items: analyticsItems,
+    });
+  }, [ready, items.length, total, coupon, analyticsItems]);
+
+  function handlePaymentChange(method: PaymentMethod) {
+    setPaymentMethod(method);
+    trackEvent('add_payment_info', {
+      currency: ANALYTICS_CURRENCY,
+      value: total,
+      payment_type: method,
+      items: analyticsItems,
+    });
+  }
 
   function handleProvinceChange(nextProvince: string) {
     setProvince(nextProvince);
@@ -100,6 +135,7 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
           notes,
           paymentMethod,
           couponCode: coupon?.code,
+          acceptedTerms,
         }),
       });
       const data = (await response.json()) as { success?: boolean; message?: string; orderNumber?: string };
@@ -225,7 +261,7 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
             <h2 className="text-base font-bold text-charcoal-900">Payment method</h2>
           </div>
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            {PAYMENT_METHODS.map((method) => (
+            {methods.map((method) => (
               <label
                 key={method.id}
                 className={`flex cursor-pointer gap-3 rounded-xl border p-3.5 transition ${
@@ -239,7 +275,7 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
                   name="paymentMethod"
                   value={method.id}
                   checked={paymentMethod === method.id}
-                  onChange={() => setPaymentMethod(method.id)}
+                  onChange={() => handlePaymentChange(method.id)}
                   className="mt-1 h-4 w-4 text-ruby-600 focus:ring-ruby-500"
                 />
                 <span>
@@ -252,10 +288,20 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
             ))}
           </div>
           {paymentMethod !== 'cod' && (
-            <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-[11px] leading-5 text-blue-800">
-              <CreditCardIcon className="mr-1 inline h-3.5 w-3.5" />
-              We will share the payment details on WhatsApp/email after you place the order. Your order is confirmed once payment is received.
-            </p>
+            <div className="mt-3 rounded-lg bg-blue-50 px-3 py-2.5 text-[11px] leading-5 text-blue-800">
+              <p className="flex items-center gap-1 font-semibold">
+                <CreditCardIcon className="h-3.5 w-3.5" />
+                Send the exact total to the account below
+              </p>
+              {methods
+                .find((method) => method.id === paymentMethod)
+                ?.details.map((line) => (
+                  <p key={line} className="mt-0.5 font-medium">{line}</p>
+                ))}
+              <p className="mt-1">
+                Share the payment receipt with us on WhatsApp after you place the order. Your order ships once the payment is confirmed.
+              </p>
+            </div>
           )}
         </section>
 
@@ -275,7 +321,11 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
         </label>
 
         {error && (
-          <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700" role="alert">
+          <p
+            id="checkout-error"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700"
+            role="alert"
+          >
             {error}
           </p>
         )}
@@ -326,9 +376,23 @@ export default function CheckoutForm({ user }: CheckoutFormProps) {
               <span className="text-sm font-bold text-charcoal-900">Total</span>
               <span className="text-xl font-extrabold text-charcoal-900">{formatPKR(grandTotal)}</span>
             </div>
+            {!coupon && (
+              <p className="text-[10px] text-charcoal-400">
+                Have a coupon?{' '}
+                <Link href="/cart" className="font-semibold text-ruby-700 underline">
+                  Apply it in your cart
+                </Link>{' '}
+                before you place the order.
+              </p>
+            )}
           </div>
 
-          <button type="submit" disabled={submitting} className="btn-primary mt-4 w-full py-3">
+          <button
+            type="submit"
+            disabled={submitting}
+            aria-describedby={error ? 'checkout-error' : undefined}
+            className="btn-primary mt-4 w-full py-3"
+          >
             {submitting ? 'Placing order…' : `Place order · ${formatPKR(grandTotal)}`}
           </button>
 

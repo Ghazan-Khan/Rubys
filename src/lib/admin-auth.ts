@@ -3,7 +3,10 @@ import { redirect } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
 import { getCurrentUser } from '@/lib/auth';
 import { count, run } from '@/lib/db';
+import { getClientIp, isSameOrigin } from '@/lib/security';
 import type { User } from '@/types';
+
+export { getClientIp, isSameOrigin };
 
 export const ADMIN_ROLES: Array<User['role']> = ['admin', 'manager'];
 
@@ -21,31 +24,6 @@ export async function requireAdminPage(): Promise<User> {
   const user = await getAdminUser();
   if (!user) redirect('/admin/login');
   return user;
-}
-
-/** Basic same-origin / CSRF check for state-changing admin requests. */
-export function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get('origin');
-  if (origin) {
-    try {
-      const originUrl = new URL(origin);
-      const host = request.headers.get('host');
-      if (!host || originUrl.host !== host) return false;
-    } catch {
-      return false;
-    }
-  }
-
-  const fetchSite = request.headers.get('sec-fetch-site');
-  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') return false;
-
-  return true;
-}
-
-export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0]?.trim() || 'unknown';
-  return request.headers.get('x-real-ip')?.trim() || 'unknown';
 }
 
 export type AdminApiAuth = { user: User } | { response: NextResponse };

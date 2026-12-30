@@ -14,7 +14,7 @@ export default function RefundPolicyPage() {
       eyebrow="Help & information"
       title="Refund policy"
       description="Clear timelines for refunds on cancelled orders, approved returns and payments made by bank transfer, JazzCash or Easypaisa."
-      lastUpdated="1 November 2026"
+      lastUpdated="30 December 2026"
       sections={[
         {
           title: 'When a refund applies',
@@ -29,7 +29,6 @@ export default function RefundPolicyPage() {
           title: 'Refund methods',
           paragraphs: [
             'Cash on Delivery orders are refunded by bank transfer, JazzCash or Easypaisa to an account in the customer’s name. Digital payments are refunded to the original payment method where possible.',
-            'We may offer store credit as an alternative. Store credit is issued at the refund value and does not expire unless stated otherwise.',
           ],
         },
         {

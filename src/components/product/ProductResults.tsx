@@ -2,7 +2,7 @@ import ProductCard from '@/components/product/ProductCard';
 import ShopFilters from '@/components/product/ShopFilters';
 import SortSelect from '@/components/product/SortSelect';
 import Pagination from '@/components/ui/Pagination';
-import type { AttributeFacet } from '@/lib/catalog';
+import type { AttributeFacet, BrandFacet } from '@/lib/catalog';
 import type { Category, Product } from '@/types';
 import Link from 'next/link';
 
@@ -19,6 +19,8 @@ interface ProductResultsProps {
   hideCategories?: boolean;
   sort: string;
   facets?: AttributeFacet[];
+  brands?: BrandFacet[];
+  showPopularity?: boolean;
   subcategories?: Category[];
   alternatives?: Array<{ label: string; href: string }>;
   emptyTitle?: string;
@@ -38,6 +40,8 @@ export default function ProductResults({
   hideCategories,
   sort,
   facets,
+  brands,
+  showPopularity = false,
   subcategories,
   alternatives,
   emptyTitle = 'Nothing matched those filters',
@@ -55,6 +59,7 @@ export default function ProductResults({
         activeSubcategory={activeSubcategory}
         hideCategories={hideCategories}
         facets={facets}
+        brands={brands}
         subcategories={subcategories}
       />
 
@@ -70,12 +75,15 @@ export default function ProductResults({
               'No products found'
             )}
           </p>
-          <SortSelect value={sort} />
+          <SortSelect value={sort} showPopularity={showPopularity} />
         </div>
 
         {products.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 px-6 py-16 text-center">
-            <p className="text-4xl">🔍</p>
+          <div
+            className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 px-6 py-16 text-center"
+            role="status"
+          >
+            <p className="text-4xl" aria-hidden="true">🔍</p>
             <h2 className="mt-4 text-lg font-bold text-charcoal-900">{emptyTitle}</h2>
             <p className="mx-auto mt-2 max-w-sm text-sm text-charcoal-500">{emptyDescription}</p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">

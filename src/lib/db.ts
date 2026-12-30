@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { randomBytes, scryptSync } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -101,6 +102,19 @@ function applyMigrations(database: DatabaseSync) {
       applied_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+
+  // Single-use password reset tokens (hashed, 60-minute expiry).
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      id         TEXT PRIMARY KEY,
+      user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at TEXT NOT NULL,
+      used_at    TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `);
+  database.exec('CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens(user_id)');
 
   const appliedStatement = database.prepare('SELECT 1 AS ok FROM applied_imports WHERE name = ?');
   const markApplied = (name: string) =>
@@ -237,36 +251,50 @@ function applyMigrations(database: DatabaseSync) {
     }
   }
 
-  // Guarantee the requested admin login on databases that already ran
-  // migrations.sql before the admin password was set. The stored value is a
-  // scrypt hash; the plain password never appears in source control.
-  const adminMarker = 'admin-login-shop@rubys.pk';
-  if (!appliedStatement.get(adminMarker)) {
-    const adminHash =
-      'scrypt$8fcc3dc145225d3dadc7aafeb9c340ed$7789138bd2d7200e6508e38bf80ce3f023f1b6cf96ce9e6710daf44b42d59ed5747e1f9b8b45d982302af629e019df8dcfe0d910e0b63eaf20bdbf6880ab4976';
-    database.exec('BEGIN IMMEDIATE;');
-    try {
+  // Admin bootstrap. No password or password hash is stored in the source.
+  // To create the first administrator on a new database, set ADMIN_EMAIL and
+  // ADMIN_PASSWORD in the server environment before the first start. Existing
+  // administrator accounts are never modified here; rotate their password
+  // from the admin dashboard or with `npm run admin:create`.
+  const adminBootstrapMarker = 'admin-bootstrap-env';
+  if (!appliedStatement.get(adminBootstrapMarker)) {
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    const hasAdmin = Boolean(
+      database.prepare("SELECT 1 AS ok FROM users WHERE role = 'admin' AND is_active = 1 LIMIT 1").get()
+    );
+    if (!hasAdmin && adminEmail && adminPassword && adminPassword.length >= 8) {
+      const salt = randomBytes(16).toString('hex');
+      const hash = `scrypt$${salt}$${scryptSync(adminPassword, salt, 64).toString('hex')}`;
       database
         .prepare(
-          `UPDATE users
-           SET email = 'shop@rubys.pk', password_hash = ?, role = 'admin', is_active = 1
-           WHERE email COLLATE NOCASE = 'shop@rubys.pk'`
+          `INSERT INTO users (id, first_name, last_name, email, phone, password_hash, role, email_verified, phone_verified, is_active)
+           VALUES ('admin-root-01', 'Store', 'Admin', ?, ?, ?, 'admin', 1, 1, 1)`
         )
-        .run(adminHash);
-      if (!database.prepare('SELECT 1 AS ok FROM users WHERE email = ? COLLATE NOCASE').get('shop@rubys.pk')) {
-        database
-          .prepare(
-            `INSERT INTO users (id, first_name, last_name, email, phone, password_hash, role, email_verified, phone_verified, is_active)
-             VALUES ('admin-root-01', 'Ghazan', 'Khan', 'shop@rubys.pk', '03133331110', ?, 'admin', 1, 1, 1)`
-          )
-          .run(adminHash);
-      }
-      markApplied(adminMarker);
-      database.exec('COMMIT;');
-    } catch (error) {
-      database.exec('ROLLBACK;');
-      throw error;
+        .run(adminEmail, '03000000000', hash);
+      markApplied(adminBootstrapMarker);
     }
+  }
+
+  // Performance indexes for the storefront catalog and review lookups.
+  if (!appliedStatement.get('idx_perf_2026_12_30')) {
+    database.exec('CREATE INDEX IF NOT EXISTS idx_products_catalog ON products(is_active, deleted_at, category_id, created_at DESC)');
+    database.exec('CREATE INDEX IF NOT EXISTS idx_products_category_created ON products(category_id, created_at DESC)');
+    database.exec('CREATE INDEX IF NOT EXISTS idx_products_name ON products(name)');
+    if (hasTable(database, 'product_images')) {
+      database.exec('CREATE INDEX IF NOT EXISTS idx_product_images_product ON product_images(product_id, sort_order)');
+    }
+    if (hasTable(database, 'reviews')) {
+      database.exec('CREATE INDEX IF NOT EXISTS idx_reviews_product_approved ON reviews(product_id, is_approved, created_at DESC)');
+    }
+    if (hasTable(database, 'orders')) {
+      database.exec('CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at DESC)');
+      database.exec('CREATE INDEX IF NOT EXISTS idx_orders_guest_email ON orders(guest_email)');
+    }
+    if (hasTable(database, 'url_redirects')) {
+      database.exec('CREATE INDEX IF NOT EXISTS idx_url_redirects_from ON url_redirects(from_path)');
+    }
+    markApplied('idx_perf_2026_12_30');
   }
 
   for (const file of [
@@ -310,6 +338,42 @@ function applyMigrations(database: DatabaseSync) {
       throw error;
     } finally {
       database.exec('PRAGMA foreign_keys = ON;');
+    }
+  }
+
+  // Inventory-driven 7-department taxonomy (Dec 2026). Ledger-gated like the
+  // file above so it runs once and never overrides later admin edits.
+  const inventoryTaxonomyFile = '2026-12-30-taxonomy.sql';
+  if (
+    fs.existsSync(path.join(projectRoot, 'database', inventoryTaxonomyFile)) &&
+    !appliedStatement.get(inventoryTaxonomyFile)
+  ) {
+    database.exec('BEGIN IMMEDIATE;');
+    try {
+      runSqlFile(database, projectRoot, `database/${inventoryTaxonomyFile}`);
+      markApplied(inventoryTaxonomyFile);
+      database.exec('COMMIT;');
+    } catch (error) {
+      database.exec('ROLLBACK;');
+      throw error;
+    }
+  }
+
+  // Editorial journal guides (Dec 2026). Ledger-gated so admin edits are kept
+  // after the first run.
+  const journalFile = '2026-12-30-journal.sql';
+  if (
+    fs.existsSync(path.join(projectRoot, 'database', journalFile)) &&
+    !appliedStatement.get(journalFile)
+  ) {
+    database.exec('BEGIN IMMEDIATE;');
+    try {
+      runSqlFile(database, projectRoot, `database/${journalFile}`);
+      markApplied(journalFile);
+      database.exec('COMMIT;');
+    } catch (error) {
+      database.exec('ROLLBACK;');
+      throw error;
     }
   }
 }

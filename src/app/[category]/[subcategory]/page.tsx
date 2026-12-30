@@ -57,6 +57,8 @@ export default async function SubcategoryPage({
         sort={data.state.sort}
         searchParams={data.state.searchParams}
         facets={data.facets}
+        brands={data.brands}
+        showPopularity={data.showPopularity}
         faqs={data.faqs}
         bestSellers={data.bestSellers}
         newArrivals={data.newArrivals}

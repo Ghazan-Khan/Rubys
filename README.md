@@ -48,19 +48,33 @@ Then sign in at <http://localhost:3000/admin/login>.
 
 The database file is created at `data/rubys.db`. It is created automatically the first time the app queries the database if it is missing, but `npm run db:init` is the recommended way to set it up.
 
-### Demo account
+### Customer accounts
 
-| Field | Value |
-| --- | --- |
-| Email | `demo@rubys.pk` |
-| Password | `Demo@1234` |
-| Demo order | `RB-DEMO-1001` |
-| Phone for tracking | `03001234567` |
+Customers create their own account on the site (`/account/register`). No demo login is shown on the website.
 
-### Demo coupons
+Password recovery uses email: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS` in `.env.local`, then customers can request a reset link at `/account/forgot-password`. Without SMTP the page tells the customer to contact support instead of pretending an email was sent.
+
+### Seeded coupons
 
 - `RUBY10` — 10% off orders over Rs. 1,500 (max Rs. 1,000 discount)
 - `WELCOME500` — Rs. 500 off orders over Rs. 3,000
+
+## Payments
+
+Cash on Delivery is always offered. Bank transfer, JazzCash and Easypaisa are manual payments: they appear at checkout only when their receiving details are set in the environment, so customers never see a payment option without real instructions.
+
+```bash
+# Bank transfer (all three values are needed)
+PAYMENT_BANK_NAME=""
+PAYMENT_BANK_ACCOUNT_TITLE=""
+PAYMENT_BANK_ACCOUNT_NUMBER=""
+# JazzCash receiving number
+PAYMENT_JAZZCASH_NUMBER=""
+# Easypaisa receiving number
+PAYMENT_EASYPAISA_NUMBER=""
+```
+
+The server checks the selected payment method again when an order is placed. A method that is not configured is rejected.
 
 ## Scripts
 

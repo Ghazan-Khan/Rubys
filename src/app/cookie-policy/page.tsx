@@ -14,7 +14,7 @@ export default function CookiePolicyPage() {
       eyebrow="Legal"
       title="Cookie policy"
       description="Cookies and browser storage help the store work. Here is what we use and how you can control it."
-      lastUpdated="1 November 2026"
+      lastUpdated="30 December 2026"
       sections={[
         {
           title: 'What are cookies?',
@@ -32,13 +32,13 @@ export default function CookiePolicyPage() {
         {
           title: 'Cart and wishlist storage',
           paragraphs: [
-            'Your cart and wishlist are saved in your browser’s local storage so they are still there when you return. This information stays on your device and is not used for advertising.',
+            'Your cart and wishlist are saved in your browser’s local storage so they are still there when you return. This information stays on your device and is not used for advertising. Your analytics choice is also saved in local storage under rubys_analytics_consent_v1.',
           ],
         },
         {
           title: 'Analytics and performance',
           paragraphs: [
-            'If analytics are enabled, we use them in an aggregated form to understand which pages are useful and where the site can be improved. We do not use analytics to identify you personally.',
+            'Optional analytics: if Google Analytics is configured and you select “Accept analytics” in the consent banner, Google Analytics loads and records page views and shopping events such as product views, cart actions and completed orders. We use this in an aggregated form to understand which pages are useful and where the site can be improved. If you decline, no analytics scripts load and no analytics events are sent.',
           ],
         },
         {
@@ -50,7 +50,7 @@ export default function CookiePolicyPage() {
         {
           title: 'Third-party services',
           paragraphs: [
-            'Some features, such as fonts or analytics, may be provided by third parties. Those providers may set their own cookies subject to their privacy policies. We keep third-party scripts to a minimum.',
+            'Some features, such as fonts, may be provided by third parties. If you accept analytics, Google Analytics may set its own cookies subject to Google’s privacy policy. We keep third-party scripts to a minimum and load analytics only after consent.',
           ],
         },
       ]}

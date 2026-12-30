@@ -6,7 +6,7 @@ import TrackOrderForm from '@/components/forms/TrackOrderForm';
 export const metadata: Metadata = {
   title: 'Track Your Order',
   description:
-    "Track your Ruby's.pk order in real time. Enter your order number and mobile number to see the latest delivery status.",
+    "Track your Ruby's.pk order. Enter your order number and mobile number to see the latest delivery status.",
   alternates: { canonical: '/track-order' },
 };
 

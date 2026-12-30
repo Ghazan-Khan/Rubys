@@ -5,6 +5,7 @@ import PageHero from '@/components/ui/PageHero';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import ContactForm from '@/components/forms/ContactForm';
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
+import TrackedWhatsAppLink from '@/components/analytics/TrackedWhatsAppLink';
 import { SITE, WHATSAPP_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
@@ -53,10 +54,9 @@ export default function ContactUsPage() {
                     {SITE.phone}
                   </span>
                 </a>
-                <a
+                <TrackedWhatsAppLink
                   href={WHATSAPP_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  placement="contact_page"
                   className="flex items-start gap-2.5 text-charcoal-600 hover:text-ruby-600"
                 >
                   <WhatsAppIcon className="mt-0.5 h-4 w-4 shrink-0 text-ruby-600" />
@@ -64,7 +64,7 @@ export default function ContactUsPage() {
                     <span className="block font-semibold text-charcoal-800">WhatsApp</span>
                     {SITE.whatsapp}
                   </span>
-                </a>
+                </TrackedWhatsAppLink>
                 <p className="flex items-start gap-2.5 text-charcoal-600">
                   <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-ruby-600" />
                   <span>

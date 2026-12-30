@@ -84,6 +84,7 @@ const PRODUCT_SELECT = `
   SELECT p.*, c.name AS category_name, c.slug AS category_slug,
          parent.slug AS parent_slug,
          CASE
+           WHEN c.id IS NULL OR c.is_active = 0 OR (parent.id IS NOT NULL AND parent.is_active = 0) THEN '/shop'
            WHEN parent.slug IS NOT NULL THEN '/' || parent.slug || '/' || c.slug
            ELSE '/' || c.slug
          END AS category_href
@@ -138,13 +139,20 @@ export interface ProductFilters {
   maxPrice?: number;
   featured?: boolean;
   onSale?: boolean;
+  brand?: string;
   limit?: number;
   offset?: number;
   inStockOnly?: boolean;
 }
 
 function buildProductWhere(filters: ProductFilters): { where: string; params: (string | number)[] } {
-  const conditions: string[] = ['p.is_active = 1', 'p.deleted_at IS NULL'];
+  const conditions: string[] = [
+    'p.is_active = 1',
+    'p.deleted_at IS NULL',
+    // Products parked in inactive (archived) categories stay reachable by direct
+    // product URL but are hidden from the shop, search, sale and home listings.
+    '(c.id IS NULL OR c.is_active = 1)',
+  ];
   const params: (string | number)[] = [];
 
   const terms = filters.searchTerms?.length
@@ -185,6 +193,10 @@ function buildProductWhere(filters: ProductFilters): { where: string; params: (s
     params.push(filters.maxPrice);
   }
   if (filters.featured) conditions.push('p.is_featured = 1');
+  if (filters.brand) {
+    conditions.push('p.brand = ?');
+    params.push(filters.brand);
+  }
   if (filters.onSale) conditions.push('p.sale_price IS NOT NULL AND p.sale_price > 0 AND p.sale_price < p.price');
   if (filters.inStockOnly) conditions.push('p.stock_quantity > 0');
 
@@ -197,6 +209,11 @@ function orderBy(sort?: string): string {
       return 'COALESCE(NULLIF(p.sale_price, 0), p.price) ASC';
     case 'price-desc':
       return 'COALESCE(NULLIF(p.sale_price, 0), p.price) DESC';
+    case 'popular':
+      // Popularity uses real units sold from orders that were not cancelled or returned.
+      return `(SELECT COALESCE(SUM(oi.quantity), 0)
+               FROM order_items oi JOIN orders o ON o.id = oi.order_id
+               WHERE oi.product_id = p.id AND o.status NOT IN ('cancelled', 'returned', 'refunded')) DESC, p.created_at DESC`;
     case 'newest':
       return 'p.created_at DESC';
     case 'rating':
@@ -268,6 +285,133 @@ export function getRelatedProducts(categoryId: string | null, excludeId: string,
         [categoryId, excludeId, limit]
       ).map(mapProduct),
     'related products'
+  );
+}
+
+/** True when another active product shares the same SEO title or meta description. */
+export function getProductMetaDuplicates(product: {
+  id: string;
+  name: string;
+  metaTitle: string | null;
+  metaDescription: string | null;
+}): { duplicateTitle: boolean; duplicateDescription: boolean } {
+  const titleKey = (product.metaTitle || product.name || '').trim();
+  const titleRow = safeGet(
+    () =>
+      get<Row>(
+        `SELECT COUNT(*) AS n FROM products
+         WHERE deleted_at IS NULL AND id != ?
+           AND TRIM(COALESCE(NULLIF(meta_title, ''), name)) = ? COLLATE NOCASE`,
+        [product.id, titleKey]
+      ),
+    'duplicate product title'
+  );
+  const descriptionKey = (product.metaDescription || '').trim();
+  const descriptionRow = descriptionKey
+    ? safeGet(
+        () =>
+          get<Row>(
+            `SELECT COUNT(*) AS n FROM products
+             WHERE deleted_at IS NULL AND id != ? AND TRIM(meta_description) = ?`,
+            [product.id, descriptionKey]
+          ),
+        'duplicate product description'
+      )
+    : undefined;
+  return {
+    duplicateTitle: Number(titleRow?.n ?? 0) > 0,
+    duplicateDescription: Number(descriptionRow?.n ?? 0) > 0,
+  };
+}
+
+export interface ProductImage {
+  url: string;
+  alt: string | null;
+}
+
+/** Gallery images for a product, primary first. Falls back to the main image_url. */
+export function getProductImages(productId: string, fallbackUrl?: string | null, fallbackAlt?: string): ProductImage[] {
+  const rows = safeAll(
+    () =>
+      all<Row>(
+        'SELECT image_url, alt_text FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, sort_order ASC',
+        [productId]
+      ),
+    'product images'
+  );
+  const images = rows
+    .map((row) => ({ url: String(row.image_url), alt: (row.alt_text as string) ?? null }))
+    .filter((image) => image.url);
+  if (images.length > 0) return images;
+  return fallbackUrl ? [{ url: fallbackUrl, alt: fallbackAlt ?? null }] : [];
+}
+
+/**
+ * Products that appear together with this product in real orders.
+ * Cancelled, returned and refunded orders are ignored. Empty when there is no history.
+ */
+export function getFrequentlyBoughtTogether(productId: string, limit = 3): Product[] {
+  return safeAll(
+    () =>
+      all<Row>(
+        `SELECT p.*, c.name AS category_name, c.slug AS category_slug,
+                parent.slug AS parent_slug,
+                CASE WHEN parent.slug IS NOT NULL
+                     THEN '/' || parent.slug || '/' || c.slug
+                     ELSE '/' || c.slug END AS category_href,
+                COUNT(DISTINCT oi2.order_id) AS together_count
+         FROM order_items oi1
+         JOIN orders o ON o.id = oi1.order_id
+         JOIN order_items oi2 ON oi2.order_id = oi1.order_id AND oi2.product_id != oi1.product_id
+         JOIN products p ON p.id = oi2.product_id
+         LEFT JOIN categories c ON c.id = p.category_id
+         LEFT JOIN categories parent ON parent.id = c.parent_id
+         WHERE oi1.product_id = ?
+           AND o.status NOT IN ('cancelled', 'returned', 'refunded')
+           AND p.is_active = 1 AND p.deleted_at IS NULL
+           AND (c.id IS NULL OR c.is_active = 1)
+         GROUP BY p.id
+         ORDER BY together_count DESC, p.created_at DESC
+         LIMIT ?`,
+        [productId, limit]
+      ).map(mapProduct),
+    'frequently bought together'
+  );
+}
+
+export interface RecentReview extends Review {
+  productName: string;
+  productSlug: string;
+}
+
+/** Latest approved reviews on published products, for the storefront home page. */
+export function getRecentReviews(limit = 3): RecentReview[] {
+  return safeAll(
+    () =>
+      all<Row>(
+        `SELECT r.*, p.name AS product_name, p.slug AS product_slug
+         FROM reviews r
+         JOIN products p ON p.id = r.product_id
+         LEFT JOIN categories c ON c.id = p.category_id
+         WHERE r.is_approved = 1 AND p.is_active = 1 AND p.deleted_at IS NULL
+           AND (c.id IS NULL OR c.is_active = 1)
+         ORDER BY r.created_at DESC
+         LIMIT ?`,
+        [limit]
+      ).map((row) => ({
+        id: String(row.id),
+        productId: String(row.product_id),
+        userId: (row.user_id as string) ?? null,
+        authorName: String(row.author_name),
+        rating: Number(row.rating),
+        title: (row.title as string) ?? null,
+        comment: (row.comment as string) ?? null,
+        isApproved: Boolean(row.is_approved),
+        createdAt: String(row.created_at),
+        productName: String(row.product_name),
+        productSlug: String(row.product_slug),
+      })),
+    'recent reviews'
   );
 }
 
@@ -369,12 +513,14 @@ export function addReview(input: {
   };
 }
 
-export function getBlogPosts(limit = 20): BlogPost[] {
+export function getBlogPosts(limit = 20, category?: string | null): BlogPost[] {
   return safeAll(
     () =>
       all<Row>(
-        `SELECT * FROM blog_posts WHERE status = 'published' ORDER BY published_at DESC, created_at DESC LIMIT ?`,
-        [limit]
+        category
+          ? `SELECT * FROM blog_posts WHERE status = 'published' AND category = ? COLLATE NOCASE ORDER BY published_at DESC, created_at DESC LIMIT ?`
+          : `SELECT * FROM blog_posts WHERE status = 'published' ORDER BY published_at DESC, created_at DESC LIMIT ?`,
+        category ? [category, limit] : [limit]
       ).map(mapBlogPost),
     'blog posts'
   );
@@ -394,9 +540,12 @@ export function getBlogPostBySlug(slug: string): BlogPost | null {
   return mapBlogPost(row);
 }
 
-export function getBlogSlugs(): Array<{ slug: string }> {
+export function getBlogSlugs(): Array<{ slug: string; updatedAt: string | null }> {
   return safeAll(
-    () => all<{ slug: string }>(`SELECT slug FROM blog_posts WHERE status = 'published'`),
+    () =>
+      all<Row>(`SELECT slug, COALESCE(updated_at, published_at, created_at) AS updated_at FROM blog_posts WHERE status = 'published'`).map(
+        (row) => ({ slug: String(row.slug), updatedAt: (row.updated_at as string) ?? null })
+      ),
     'blog slugs'
   );
 }

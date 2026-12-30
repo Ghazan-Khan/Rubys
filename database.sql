@@ -92,13 +92,18 @@ CREATE TABLE IF NOT EXISTS addresses (
 -- Catalog
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS categories (
-    id              TEXT PRIMARY KEY,
-    name            TEXT NOT NULL,
-    slug            TEXT NOT NULL UNIQUE,
-    description     TEXT,
-    emoji           TEXT,
-    banner_text     TEXT,
-    image_url       TEXT,
+    id                    TEXT PRIMARY KEY,
+    name                  TEXT NOT NULL,
+    slug                  TEXT NOT NULL UNIQUE,
+    description           TEXT,
+    short_description     TEXT,
+    parent_id             TEXT REFERENCES categories(id) ON DELETE SET NULL,
+    emoji                 TEXT,
+    banner_text           TEXT,
+    image_url             TEXT,
+    banner_image_url      TEXT,
+    is_featured           INTEGER NOT NULL DEFAULT 0,
+    seasonal_visibility   TEXT NOT NULL DEFAULT 'all',
     is_active       INTEGER NOT NULL DEFAULT 1,
     sort_order      INTEGER NOT NULL DEFAULT 0,
     meta_title      TEXT,
@@ -147,6 +152,16 @@ CREATE TABLE IF NOT EXISTS products (
     created_at          TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at          TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL,
+    used_at    TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_password_reset_user ON password_reset_tokens(user_id);
 
 CREATE TABLE IF NOT EXISTS product_images (
     id          TEXT PRIMARY KEY,

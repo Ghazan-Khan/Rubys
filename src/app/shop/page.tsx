@@ -14,26 +14,48 @@ import {
   getPopularCategories,
   getPopularSearches,
   getRealBestSellers,
+  getRelevantBrands,
   getRelevantFacets,
+  hasRealSales,
   logSearch,
 } from '@/lib/catalog';
 import { countProducts, getProducts } from '@/lib/products';
 import { SITE, WHATSAPP_URL } from '@/lib/constants';
+import SearchTracker from '@/components/analytics/SearchTracker';
+import TrackedWhatsAppLink from '@/components/analytics/TrackedWhatsAppLink';
 
-export const metadata: Metadata = {
-  title: "Discover Your Everyday Essentials | Women's Lifestyle Store in Pakistan | Ruby's.pk",
-  description:
-    "Explore beauty, comfort, fashion and lifestyle essentials thoughtfully selected for women in Pakistan. PKR pricing, Cash on Delivery where available and delivery across supported cities.",
-  alternates: { canonical: '/shop' },
-  openGraph: {
-    title: "Discover Your Everyday Essentials | Ruby's.pk",
+export async function generateMetadata({ searchParams }: { searchParams: Promise<RawParams> }): Promise<Metadata> {
+  const state = parseCatalogParams(await searchParams);
+  const isFiltered = Boolean(
+    state.query ||
+      state.searchParams.min ||
+      state.searchParams.max ||
+      state.searchParams.sale ||
+      state.searchParams.stock ||
+      state.searchParams.brand ||
+      Object.keys(state.searchParams).some((key) => key.startsWith('attr_')) ||
+      state.page > 1
+  );
+
+  return {
+    title: state.query
+      ? `Search results for “${state.query}”`
+      : "Discover Your Everyday Essentials | Women's Lifestyle Store in Pakistan",
     description:
-      'Eight curated departments for beauty, wellness, jewellery, hair care, fashion, footwear, travel and seasonal gifting.',
-    url: `${SITE.url}/shop`,
-    siteName: SITE.name,
-    images: [{ url: `${SITE.url}/images/logo-original.jpg`, alt: "Ruby's.pk" }],
-  },
-};
+      "Explore beauty, comfort, fashion and lifestyle essentials thoughtfully selected for women in Pakistan. PKR pricing, Cash on Delivery where available and delivery across supported cities.",
+    alternates: { canonical: '/shop' },
+    // Filtered and search result views are thin duplicates of /shop and categories.
+    ...(isFiltered ? { robots: { index: false, follow: true } } : {}),
+    openGraph: {
+      title: "Discover Your Everyday Essentials | Ruby's.pk",
+      description:
+        'Seven curated departments for beauty, wellness, jewellery, hair care, fashion, home essentials and gifting.',
+      url: `${SITE.url}/shop`,
+      siteName: SITE.name,
+      images: [{ url: `${SITE.url}/images/logo-original.jpg`, alt: "Ruby's.pk" }],
+    },
+  };
+}
 
 const POPULAR_SLUGS = [
   'beauty-tools',
@@ -55,6 +77,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       state.searchParams.max ||
       state.searchParams.sale ||
       state.searchParams.stock ||
+      state.searchParams.brand ||
       Object.keys(state.searchParams).some((key) => key.startsWith('attr_')) ||
       state.sort !== 'featured' ||
       state.page > 1
@@ -65,9 +88,12 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     const results = getProducts(state.filters);
     const total = countProducts(state.filters);
     const facets = getRelevantFacets();
+    const brands = getRelevantBrands();
+    const showPopularity = hasRealSales();
 
     return (
       <div className="min-h-screen bg-ivory">
+        {state.query && <SearchTracker term={state.query} results={total} />}
         <PageHero
           eyebrow="Search & discover"
           title={state.query ? `Results for “${state.query}”` : 'Discover Your Everyday Essentials'}
@@ -75,6 +101,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         />
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <Breadcrumbs items={[{ label: 'Shop', href: '/shop' }, { label: state.query ? 'Search results' : 'All products' }]} />
+          <h2 className="sr-only">{state.query ? `Search results for ${state.query}` : 'Filtered products'}</h2>
           <ProductResults
             products={results}
             total={total}
@@ -85,6 +112,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
             basePath="/shop"
             sort={state.sort}
             facets={facets}
+            brands={brands}
+            showPopularity={showPopularity}
             subcategories={[...tree.byId.values()].filter((c) => c.parentId && (c.productCount ?? 0) > 0)}
             alternatives={
               getPopularSearches(6).map((term) => ({
@@ -104,6 +133,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const allProducts = getProducts({ limit: state.pageSize, offset: 0, sort: 'featured' });
   const totalProducts = countProducts({});
   const globalFacets = getRelevantFacets();
+  const globalBrands = getRelevantBrands();
+  const showPopularity = hasRealSales();
 
   return (
     <div className="min-h-screen bg-ivory">
@@ -130,7 +161,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
               </a>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted">
-              <span>8 curated departments</span>
+              <span>7 curated departments</span>
               <span className="h-1 w-1 rounded-full bg-gold" />
               <span>Prices in PKR</span>
               <span className="h-1 w-1 rounded-full bg-gold" />
@@ -172,8 +203,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
                 Shop by Category
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-muted">
-                Eight departments of practical, beautiful everyday essentials — from beauty tools and anti-tarnish
-                jewellery to modest fashion, comfort and travel organisation.
+                Seven departments of practical, beautiful everyday essentials — from facial care and jewellery to
+                women's fashion, home essentials and gifts.
               </p>
             </div>
           </div>
@@ -264,6 +295,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
             basePath="/shop"
             sort="featured"
             facets={globalFacets}
+            brands={globalBrands}
+            showPopularity={showPopularity}
             subcategories={[...tree.byId.values()].filter((c) => c.parentId && (c.productCount ?? 0) > 0)}
           />
         </section>
@@ -346,7 +379,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       </div>
 
       {/* Section G: Promotional banner */}
-      <section className="relative overflow-hidden border-y border-line bg-gradient-to-r from-[#B76E79] via-[#C58A8F] to-[#C6A15B]">
+      <section className="relative overflow-hidden border-y border-line bg-gradient-to-r from-[#7E4C56] via-[#9E5F6C] to-[#8A6A38]">
         <div className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
         <div className="relative mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center lg:px-8">
           <div>
@@ -360,11 +393,11 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/seasonal-gifts" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-rose shadow-sm transition hover:bg-ivory">
-              Shop Seasonal & Gifts
+            <Link href="/gifts" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-rose shadow-sm transition hover:bg-ivory">
+              Shop Gifts
             </Link>
-            <Link href="/seasonal-gifts/eid-collection" className="rounded-full border border-white/70 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-              Eid Collection
+            <Link href="/gifts/gift-jewellery" className="rounded-full border border-white/70 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+              Gift Jewellery
             </Link>
           </div>
         </div>
@@ -380,23 +413,37 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {[
-            { icon: '🔒', title: 'Secure payments', text: 'Bank transfer, JazzCash and Easypaisa where selected at checkout.', href: '/payment-methods' },
+            { icon: '🔒', title: 'Secure payments', text: 'Cash on Delivery, plus bank transfer, JazzCash or Easypaisa when available at checkout.', href: '/payment-methods' },
             { icon: '💵', title: 'Cash on Delivery', text: 'COD available where supported by your delivery location.', href: '/payment-methods' },
             { icon: '🚚', title: 'Delivery across Pakistan', text: 'Shipping charges and coverage by city are listed in our policy.', href: '/shipping-policy' },
             { icon: '↩️', title: 'Easy returns', text: 'Returns are handled in line with our published return policy.', href: '/return-policy' },
             { icon: '💬', title: 'Customer support', text: `Questions? Reach us on WhatsApp at ${SITE.phone}.`, href: WHATSAPP_URL },
-          ].map((item) => (
-            <Link
-              key={item.title}
-              href={item.href}
-              className="flex flex-col rounded-2xl border border-line bg-white p-5 text-center transition hover:border-rose/50 hover:shadow-sm"
-            >
-              <span className="text-2xl" aria-hidden="true">{item.icon}</span>
-              <h3 className="mt-3 text-sm font-semibold text-ink">{item.title}</h3>
-              <p className="mt-1.5 flex-1 text-xs leading-5 text-muted">{item.text}</p>
-              <span className="mt-3 text-[11px] font-semibold text-rose">Learn more →</span>
-            </Link>
-          ))}
+          ].map((item) => {
+            const cardClass =
+              'flex flex-col rounded-2xl border border-line bg-white p-5 text-center transition hover:border-rose/50 hover:shadow-sm';
+            const cardBody = (
+              <>
+                <span className="text-2xl" aria-hidden="true">{item.icon}</span>
+                <h3 className="mt-3 text-sm font-semibold text-ink">{item.title}</h3>
+                <p className="mt-1.5 flex-1 text-xs leading-5 text-muted">{item.text}</p>
+                <span className="mt-3 text-[11px] font-semibold text-rose">Learn more →</span>
+              </>
+            );
+            return item.href === WHATSAPP_URL ? (
+              <TrackedWhatsAppLink
+                key={item.title}
+                href={item.href}
+                placement="shop_trust"
+                className={cardClass}
+              >
+                {cardBody}
+              </TrackedWhatsAppLink>
+            ) : (
+              <Link key={item.title} href={item.href} className={cardClass}>
+                {cardBody}
+              </Link>
+            );
+          })}
         </div>
       </section>
     </div>

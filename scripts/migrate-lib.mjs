@@ -172,4 +172,37 @@ export function runMigrations(db, { log = () => {} } = {}) {
       db.exec('PRAGMA foreign_keys = ON;');
     }
   }
+
+  // Inventory-driven 7-department taxonomy (Dec 2026). Runs once; moves products
+  // into matching categories and adds 301 redirects for the previous URLs.
+  const inventoryTaxonomyFile = '2026-12-30-taxonomy.sql';
+  const inventoryTaxonomyPath = path.join(root, 'database', inventoryTaxonomyFile);
+  if (fs.existsSync(inventoryTaxonomyPath) && !isImportApplied(db, inventoryTaxonomyFile)) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(fs.readFileSync(inventoryTaxonomyPath, 'utf8'));
+      db.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run(inventoryTaxonomyFile);
+      db.exec('COMMIT;');
+      log(`Applied ${inventoryTaxonomyFile}`);
+    } catch (error) {
+      db.exec('ROLLBACK;');
+      throw error;
+    }
+  }
+
+  // Editorial journal guides (Dec 2026). Runs once; later admin edits are kept.
+  const journalFile = '2026-12-30-journal.sql';
+  const journalPath = path.join(root, 'database', journalFile);
+  if (fs.existsSync(journalPath) && !isImportApplied(db, journalFile)) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(fs.readFileSync(journalPath, 'utf8'));
+      db.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run(journalFile);
+      db.exec('COMMIT;');
+      log(`Applied ${journalFile}`);
+    } catch (error) {
+      db.exec('ROLLBACK;');
+      throw error;
+    }
+  }
 }

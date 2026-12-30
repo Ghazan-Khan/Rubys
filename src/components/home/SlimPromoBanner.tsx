@@ -17,8 +17,14 @@ export default function SlimPromoBanner({
   const Heading = headingLevel;
   if (!banner) return null;
 
+  const hasImage = Boolean(banner.imageUrl || banner.mobileImageUrl);
+
   const content = (
-    <div className="relative flex min-h-[112px] w-full items-center overflow-hidden rounded-xl bg-gradient-to-r from-ruby-900 via-ruby-700 to-ruby-600 text-white shadow-sm sm:min-h-[132px] lg:min-h-[148px]">
+    <div
+      className={`relative flex min-h-[116px] w-full items-center overflow-hidden rounded-3xl text-white shadow-soft sm:min-h-[136px] lg:min-h-[148px] ${
+        hasImage ? 'bg-ink' : 'bg-gradient-to-r from-[#7E4C56] via-[#9E5F6C] to-[#8A6A38]'
+      }`}
+    >
       {banner.imageUrl && (
         <Image
           src={banner.imageUrl}
@@ -39,10 +45,10 @@ export default function SlimPromoBanner({
           className="object-cover sm:hidden"
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/45 to-black/10" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" />
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col gap-2 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-6">
         <div className="max-w-2xl">
-          <Heading className="text-lg font-extrabold leading-tight tracking-tight sm:text-xl lg:text-2xl">
+          <Heading className="font-editorial text-xl font-semibold leading-tight tracking-tight sm:text-2xl lg:text-3xl">
             {banner.title || "Ruby's.pk — fashion, beauty & jewellery"}
           </Heading>
           {banner.subtitle && (
@@ -50,7 +56,7 @@ export default function SlimPromoBanner({
           )}
         </div>
         {banner.ctaLabel && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-white px-4 py-2 text-xs font-bold text-ruby-700 shadow-sm sm:self-auto">
+          <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-white px-4 py-2 text-xs font-bold text-ink shadow-sm sm:self-auto">
             {banner.ctaLabel}
             <ArrowRightIcon className="h-3.5 w-3.5" />
           </span>
@@ -60,12 +66,12 @@ export default function SlimPromoBanner({
   );
 
   return (
-    <section className="px-4 pt-4 sm:px-6 lg:px-8" aria-label="Promotional banner">
+    <section className="px-4 pt-4 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         {banner.destinationUrl ? (
           <Link
             href={banner.destinationUrl}
-            className="block rounded-xl transition hover:brightness-105 focus:outline-none focus:ring-2 focus:ring-ruby-400 focus:ring-offset-2"
+            className="block rounded-3xl transition hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-ruby-500 focus-visible:ring-offset-2"
           >
             {content}
           </Link>

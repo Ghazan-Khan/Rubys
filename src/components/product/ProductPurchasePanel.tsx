@@ -83,8 +83,12 @@ export default function ProductPurchasePanel({ product }: { product: Product }) 
         <BoltIcon className="h-4 w-4" /> Buy now
       </button>
 
-      <p className="mt-2.5 text-center text-[11px] text-charcoal-400">
-        {soldOut ? 'This item is currently unavailable.' : 'Secure checkout · Cash on Delivery available'}
+      <p className="mt-2.5 text-center text-[11px] text-charcoal-400" role="status" aria-live="polite">
+        {soldOut
+          ? 'This item is out of stock. Browse similar products below or contact us on WhatsApp for the next restock.'
+          : added
+            ? `${product.name} added to your cart.`
+            : 'Secure checkout · Cash on Delivery available'}
       </p>
     </div>
   );

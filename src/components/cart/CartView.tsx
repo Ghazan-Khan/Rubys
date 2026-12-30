@@ -13,8 +13,26 @@ import {
 } from '@heroicons/react/24/outline';
 import { useCart } from '@/context/CartContext';
 import { formatPKR } from '@/lib/format';
+import { COD_FEE, WHATSAPP_URL } from '@/lib/constants';
+import TrackedWhatsAppLink from '@/components/analytics/TrackedWhatsAppLink';
+import type { Coupon } from '@/types';
 
-export default function CartView() {
+interface CartViewProps {
+  coupons?: Coupon[];
+}
+
+function describeCoupon(coupon: Coupon): string {
+  const minimum = coupon.minOrderAmount > 0
+    ? ` on orders over ${formatPKR(coupon.minOrderAmount)}`
+    : '';
+  if (coupon.type === 'percentage') {
+    const cap = coupon.maxDiscountAmount ? ` (max ${formatPKR(coupon.maxDiscountAmount)})` : '';
+    return `${coupon.value}% off${minimum}${cap}`;
+  }
+  return `${formatPKR(coupon.value)} off${minimum}`;
+}
+
+export default function CartView({ coupons = [] }: CartViewProps) {
   const {
     items,
     ready,
@@ -32,14 +50,24 @@ export default function CartView() {
   const [couponMessage, setCouponMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [applying, setApplying] = useState(false);
 
-  async function handleCouponSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function applyOffer(code: string) {
     setApplying(true);
-    const result = await applyCoupon(couponCode);
+    const result = await applyCoupon(code);
     setCouponMessage({ type: result.success ? 'success' : 'error', text: result.message });
     setApplying(false);
     if (result.success) setCouponCode('');
   }
+
+  async function handleCouponSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await applyOffer(couponCode);
+  }
+
+  const cartWhatsAppHref = `${WHATSAPP_URL}?text=${encodeURIComponent(
+    `Hello Ruby's.pk, I need help with my cart:\n${items
+      .map((item) => `- ${item.name} x${item.quantity}`)
+      .join('\n')}\nTotal: ${formatPKR(total)}`
+  )}`;
 
   if (!ready) {
     return (
@@ -155,9 +183,18 @@ export default function CartView() {
           ))}
         </div>
 
-        <Link href="/shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ruby-600 hover:text-ruby-700">
-          ← Continue shopping
-        </Link>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Link href="/shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ruby-600 hover:text-ruby-700">
+            ← Continue shopping
+          </Link>
+          <TrackedWhatsAppLink
+            href={cartWhatsAppHref}
+            placement="cart_page"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-[#25D366] bg-[#25D366]/5 px-4 py-2 text-xs font-semibold text-[#128C4A] transition hover:bg-[#25D366] hover:text-white"
+          >
+            Ask about my cart on WhatsApp
+          </TrackedWhatsAppLink>
+        </div>
       </div>
 
       <aside className="lg:sticky lg:top-32 lg:h-fit">
@@ -195,6 +232,16 @@ export default function CartView() {
             {subtotal < 2000 && (
               <p className="mt-0.5">Add {formatPKR(2000 - subtotal)} more to qualify.</p>
             )}
+            <p className="mt-1">
+              Delivery from Rs. 150. Free over Rs. 2,500 in Punjab and Sindh, Rs. 3,000 in Balochistan, and
+              Rs. 3,500 in Gilgit-Baltistan and AJK.{' '}
+              <Link href="/shipping-policy" className="font-semibold underline">
+                Shipping policy
+              </Link>
+            </p>
+            <p className="mt-1">
+              A {formatPKR(COD_FEE)} Cash on Delivery fee applies to COD orders. It is shown in your total at checkout.
+            </p>
           </div>
 
           <Link href="/checkout" className="btn-primary mt-4 w-full py-3">
@@ -202,7 +249,7 @@ export default function CartView() {
           </Link>
 
           <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-charcoal-400">
-            <ShieldCheckIcon className="h-3.5 w-3.5" /> Secure checkout · No hidden fees
+            <ShieldCheckIcon className="h-3.5 w-3.5" /> Secure checkout · All fees shown before you order
           </div>
 
           <div className="mt-5 border-t border-gray-100 pt-4">
@@ -241,11 +288,44 @@ export default function CartView() {
               </form>
             )}
             {couponMessage && (
-              <p className={`mt-2 text-[11px] font-medium ${couponMessage.type === 'success' ? 'text-emerald-700' : 'text-rose-600'}`}>
+              <p
+                className={`mt-2 text-[11px] font-medium ${couponMessage.type === 'success' ? 'text-emerald-700' : 'text-rose-600'}`}
+                role={couponMessage.type === 'error' ? 'alert' : 'status'}
+              >
                 {couponMessage.text}
               </p>
             )}
-            <p className="mt-2 text-[10px] text-charcoal-400">Try RUBY10 for 10% off your first order.</p>
+            {coupons.length > 0 && !coupon && (
+              <div className="mt-3 space-y-2">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-charcoal-400">
+                  Available offers
+                </p>
+                {coupons.map((offer) => (
+                  <div
+                    key={offer.code}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-line bg-ivory/60 px-3 py-2"
+                  >
+                    <div>
+                      <p className="text-xs font-bold text-ink">{offer.code}</p>
+                      <p className="text-[10px] leading-4 text-muted">{describeCoupon(offer)}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={applying}
+                      onClick={() => applyOffer(offer.code)}
+                      className="shrink-0 text-[11px] font-semibold text-ruby-700 underline disabled:opacity-50"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {coupons.length === 0 && !coupon && (
+              <p className="mt-2 text-[10px] text-charcoal-400">
+                Enter a valid code at checkout time. Only active offers can be applied.
+              </p>
+            )}
           </div>
         </div>
       </aside>

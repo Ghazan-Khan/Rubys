@@ -111,7 +111,7 @@ function emailShell(title: string, body: string): string {
   </head>
   <body style="margin:0;background:#fff5f5;font-family:Arial,Helvetica,sans-serif;color:#262626;">
     <div style="max-width:620px;margin:0 auto;padding:24px 12px;">
-      <div style="background:linear-gradient(135deg,#9e1215,#fb1b13);border-radius:16px 16px 0 0;padding:24px;text-align:center;color:#fff;">
+      <div style="background:linear-gradient(135deg,#7E4C56,#9E5F6C);border-radius:16px 16px 0 0;padding:24px;text-align:center;color:#fff;">
         <div style="font-size:26px;font-weight:900;letter-spacing:-1px;">Ruby's.pk</div>
         <div style="font-size:12px;margin-top:4px;color:#ffe4e6;">Fashion, beauty & jewellery for her</div>
       </div>
@@ -120,8 +120,8 @@ function emailShell(title: string, body: string): string {
       </div>
       <div style="text-align:center;font-size:11px;color:#737373;padding:20px 8px;line-height:1.6;">
         Ruby's.pk · Peshawar, Khyber Pakhtunkhwa, Pakistan<br />
-        <a href="${escapeHtml(SITE.url)}" style="color:#e01712;">${escapeHtml(SITE.url)}</a> ·
-        <a href="mailto:${escapeHtml(SITE.email)}" style="color:#e01712;">${escapeHtml(SITE.email)}</a>
+        <a href="${escapeHtml(SITE.url)}" style="color:#9E5F6C;">${escapeHtml(SITE.url)}</a> ·
+        <a href="mailto:${escapeHtml(SITE.email)}" style="color:#9E5F6C;">${escapeHtml(SITE.email)}</a>
       </div>
     </div>
   </body>
@@ -183,7 +183,7 @@ function orderDetails(order: Order): string {
       ${escapeHtml(order.shippingCity)}, ${escapeHtml(order.shippingProvince)} ${escapeHtml(order.shippingPostalCode || '')}
     </div>
     <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#525252;">
-      Need help? Email <a href="mailto:${escapeHtml(SITE.email)}" style="color:#e01712;">${escapeHtml(SITE.email)}</a>
+      Need help? Email <a href="mailto:${escapeHtml(SITE.email)}" style="color:#9E5F6C;">${escapeHtml(SITE.email)}</a>
       or message us on WhatsApp from the website. Customer support: ${escapeHtml(SITE.email)}.
     </p>`;
 }
@@ -277,6 +277,43 @@ export async function sendOrderStatusEmail(
     relatedUserId: order.userId,
   });
   return deliver({ toEmail: order.guestEmail, subject, html: emailShell(subject, body), text: subject, logId });
+}
+
+export async function sendPasswordResetEmail(
+  user: { id: string; firstName: string; email: string },
+  token: string
+): Promise<EmailResult> {
+  const resetUrl = `${SITE.url.replace(/\/$/, '')}/account/reset-password?token=${encodeURIComponent(token)}`;
+  const subject = "Reset your Ruby's.pk password";
+  const body = `
+    <h1 style="margin:0 0 16px;font-size:22px;">Reset your password</h1>
+    <p style="font-size:14px;line-height:1.6;color:#525252;">
+      Hello ${escapeHtml(user.firstName)}, we received a request to reset the password for your Ruby's.pk account.
+      This link works once and expires in 60 minutes.
+    </p>
+    <p style="margin:20px 0;">
+      <a href="${escapeHtml(resetUrl)}" style="display:inline-block;background:#A25E6A;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;">
+        Choose a new password
+      </a>
+    </p>
+    <p style="font-size:13px;line-height:1.6;color:#737373;">
+      If you did not ask for this, you can ignore this email. Your current password will stay the same.
+      If the button does not open, copy this link into your browser:<br />
+      <span style="word-break:break-all;">${escapeHtml(resetUrl)}</span>
+    </p>`;
+  const logId = logEmail({
+    toEmail: user.email,
+    subject,
+    template: 'password-reset',
+    relatedUserId: user.id,
+  });
+  return deliver({
+    toEmail: user.email,
+    subject,
+    html: emailShell(subject, body),
+    text: `Hello ${user.firstName}, reset your Ruby's.pk password with this link (valid for 60 minutes, single use): ${resetUrl}`,
+    logId,
+  });
 }
 
 export async function sendCustomerMessage(message: CustomerMessage): Promise<EmailResult> {

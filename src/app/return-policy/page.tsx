@@ -14,7 +14,7 @@ export default function ReturnPolicyPage() {
       eyebrow="Help & information"
       title="Returns & exchanges"
       description="Changed your mind or received something that is not right? Here is how our 7-day return window works."
-      lastUpdated="1 November 2026"
+      lastUpdated="30 December 2026"
       sections={[
         {
           title: '7-day return window',
@@ -61,7 +61,7 @@ export default function ReturnPolicyPage() {
         {
           title: 'Exchanges',
           paragraphs: [
-            'Exchanges are subject to stock availability. If your preferred size, colour or variant is unavailable, we will offer a refund or store credit instead. Any price difference will be charged or refunded accordingly.',
+            'Exchanges are subject to stock availability. If your preferred size, colour or variant is unavailable, we will offer a refund under our refund policy instead. Any price difference will be charged or refunded accordingly.',
           ],
         },
       ]}

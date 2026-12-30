@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
     { url: `${base}/shop`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${base}/sale`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
     { url: `${base}/blog`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${base}/about-us`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${base}/contact-us`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
@@ -43,7 +44,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const blogRoutes: MetadataRoute.Sitemap = getBlogSlugs().map((post) => ({
     url: `${base}/blog/${post.slug}`,
-    lastModified: now,
+    lastModified: post.updatedAt
+      ? new Date(post.updatedAt.includes('T') ? post.updatedAt : `${post.updatedAt.replace(' ', 'T')}Z`)
+      : now,
     changeFrequency: 'monthly',
     priority: 0.5,
   }));

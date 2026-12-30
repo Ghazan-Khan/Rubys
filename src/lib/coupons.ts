@@ -1,4 +1,4 @@
-import { get, run } from '@/lib/db';
+import { all, get, run } from '@/lib/db';
 import { calculateDiscount } from '@/lib/pricing';
 import type { Coupon } from '@/types';
 
@@ -50,6 +50,24 @@ export function validateCoupon(code: string, subtotal: number): CouponResult {
   }
 
   return { coupon, discount };
+}
+
+/** Public, currently valid coupons for display in the cart. No usage data exposed. */
+export function getActiveCoupons(): Coupon[] {
+  return all<Row>(
+    `SELECT * FROM coupons
+     WHERE is_active = 1
+       AND (starts_at IS NULL OR datetime(starts_at) <= datetime('now'))
+       AND (expires_at IS NULL OR datetime(expires_at) >= datetime('now'))
+       AND (usage_limit IS NULL OR used_count < usage_limit)
+     ORDER BY min_order_amount ASC, value DESC`
+  ).map((row) => ({
+    code: String(row.code),
+    type: row.type === 'fixed' ? 'fixed' : 'percentage',
+    value: Number(row.value),
+    minOrderAmount: Number(row.min_order_amount ?? 0),
+    maxDiscountAmount: row.max_discount_amount == null ? null : Number(row.max_discount_amount),
+  }));
 }
 
 export function incrementCouponUsage(code: string) {

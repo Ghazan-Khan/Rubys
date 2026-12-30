@@ -47,7 +47,7 @@ export default function ReviewForm({ productId }: { productId: string }) {
 
       <div className="mt-4">
         <span className="mb-1.5 block text-xs font-semibold text-charcoal-600">Your rating</span>
-        <div className="flex gap-1">
+        <div className="flex gap-1" role="group" aria-label="Star rating">
           {[1, 2, 3, 4, 5].map((value) => (
             <button
               key={value}
@@ -56,7 +56,8 @@ export default function ReviewForm({ productId }: { productId: string }) {
               onMouseEnter={() => setHover(value)}
               onMouseLeave={() => setHover(0)}
               aria-label={`${value} star${value > 1 ? 's' : ''}`}
-              className="p-0.5"
+              aria-pressed={rating === value}
+              className="rounded p-0.5"
             >
               <StarIcon
                 className={`h-6 w-6 transition ${
@@ -100,7 +101,10 @@ export default function ReviewForm({ productId }: { productId: string }) {
       </div>
 
       {message && (
-        <p className={`mt-3 text-xs font-medium ${status === 'success' ? 'text-emerald-700' : 'text-rose-600'}`}>
+        <p
+          className={`mt-3 text-xs font-medium ${status === 'success' ? 'text-emerald-700' : 'text-rose-600'}`}
+          role={status === 'error' ? 'alert' : 'status'}
+        >
           {message}
         </p>
       )}

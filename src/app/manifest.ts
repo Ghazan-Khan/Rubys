@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Ruby's.pk — Pakistan's exclusive online boutique for women's fashion, beauty, bags, jewellery, footwear & personal care.",
     start_url: '/',
     display: 'standalone',
-    background_color: '#FFFFFF',
-    theme_color: '#FB1B13',
+    background_color: '#FFF9F5',
+    theme_color: '#C98591',
     icons: [
       {
         src: '/icon-192.png',

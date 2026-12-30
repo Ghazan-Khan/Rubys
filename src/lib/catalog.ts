@@ -165,6 +165,7 @@ export function getRealBestSellers(limit = 8, categoryId?: string): Product[] {
          LEFT JOIN categories parent ON parent.id = c.parent_id
          WHERE o.status NOT IN ('cancelled', 'returned', 'refunded')
            AND p.is_active = 1 AND p.deleted_at IS NULL
+           AND (c.id IS NULL OR c.is_active = 1)
            ${categoryId ? 'AND (p.category_id = ? OR c.parent_id = ?)' : ''}
          GROUP BY p.id
          ORDER BY units_sold DESC
@@ -190,6 +191,7 @@ export function getNewArrivals(limit = 8, categoryId?: string): Product[] {
          LEFT JOIN categories c ON c.id = p.category_id
          LEFT JOIN categories parent ON parent.id = c.parent_id
          WHERE p.is_active = 1 AND p.deleted_at IS NULL
+           AND (c.id IS NULL OR c.is_active = 1)
            ${categoryId ? 'AND (p.category_id = ? OR c.parent_id = ?)' : ''}
          ORDER BY p.created_at DESC, p.id DESC
          LIMIT ?`,
@@ -213,6 +215,47 @@ const ATTRIBUTE_DEFINITIONS: Array<{ key: string; label: string }> = [
   { key: 'Pattern', label: 'Pattern' },
   { key: 'Style', label: 'Style' },
 ];
+
+export interface BrandFacet {
+  name: string;
+  count: number;
+}
+
+/** Real brands present in the current collection, with product counts. */
+export function getRelevantBrands(categoryId?: string): BrandFacet[] {
+  const rows = safeAll(
+    () =>
+      all<Row>(
+        `SELECT p.brand AS name, COUNT(*) AS count
+         FROM products p
+         LEFT JOIN categories c ON c.id = p.category_id
+         WHERE p.is_active = 1 AND p.deleted_at IS NULL
+           AND (c.id IS NULL OR c.is_active = 1)
+           AND p.brand IS NOT NULL AND TRIM(p.brand) != ''
+           ${categoryId ? 'AND (p.category_id = ? OR c.parent_id = ?)' : ''}
+         GROUP BY p.brand
+         ORDER BY count DESC, p.brand ASC`,
+        categoryId ? [categoryId, categoryId] : []
+      ),
+    'brands'
+  );
+  return rows.map((row) => ({ name: String(row.name), count: Number(row.count) }));
+}
+
+/** True when at least one real order line exists for a non-cancelled order. */
+export function hasRealSales(): boolean {
+  const row = safeGet(
+    () =>
+      get<Row>(
+        `SELECT 1 AS ok FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         WHERE o.status NOT IN ('cancelled', 'returned', 'refunded')
+         LIMIT 1`
+      ),
+    'real sales check'
+  );
+  return Boolean(row);
+}
 
 export function getRelevantFacets(categoryId?: string): AttributeFacet[] {
   const rows = safeAll(

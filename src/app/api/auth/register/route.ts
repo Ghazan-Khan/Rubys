@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { AuthError, createSession, registerUser, sessionCookieOptions } from '@/lib/auth';
 import { isValidEmail, isValidPakistaniPhone } from '@/lib/format';
+import { guardPublicPost } from '@/lib/security';
 
 export async function POST(request: Request) {
+  const blocked = guardPublicPost(request, 'auth-register', 5, 3600);
+  if (blocked) return blocked;
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -16,7 +20,7 @@ export async function POST(request: Request) {
   const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
   const password = typeof body.password === 'string' ? body.password : '';
 
-  if (firstName.length < 1 || lastName.length < 1) {
+  if (firstName.length < 1 || lastName.length < 1 || firstName.length > 60 || lastName.length > 60) {
     return NextResponse.json({ success: false, message: 'Please enter your first and last name.' }, { status: 400 });
   }
   if (!isValidEmail(email)) {
@@ -28,9 +32,9 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
-  if (password.length < 8) {
+  if (password.length < 8 || password.length > 128) {
     return NextResponse.json(
-      { success: false, message: 'Your password must be at least 8 characters long.' },
+      { success: false, message: 'Your password must be between 8 and 128 characters long.' },
       { status: 400 }
     );
   }

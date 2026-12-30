@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { saveContactMessage } from '@/lib/marketing';
 import { isValidEmail } from '@/lib/format';
+import { guardPublicPost } from '@/lib/security';
 
 export async function POST(request: Request) {
+  const blocked = guardPublicPost(request, 'contact', 5, 3600);
+  if (blocked) return blocked;
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;

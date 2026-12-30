@@ -56,6 +56,9 @@ export default function AddToCartButton({
           {soldOut ? 'Out of stock' : label}
         </>
       )}
+      <span className="sr-only" role="status" aria-live="polite">
+        {added ? `${product.name} added to cart` : ''}
+      </span>
     </button>
   );
 }

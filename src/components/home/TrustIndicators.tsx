@@ -1,43 +1,72 @@
-import { TruckIcon, ShieldCheckIcon, CreditCardIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import Link from 'next/link';
+import {
+  TruckIcon,
+  ShieldCheckIcon,
+  CreditCardIcon,
+  ArrowPathIcon,
+  ChatBubbleLeftRightIcon,
+} from '@heroicons/react/24/outline';
 
 export default function TrustIndicators() {
   const indicators = [
     {
       icon: TruckIcon,
-      title: 'Fast nationwide delivery',
-      description: '2–4 days to most cities, with KPK priority dispatch.',
+      title: 'Nationwide Delivery',
+      description: 'Dispatched from Peshawar. Delivery time depends on your city.',
+      href: '/shipping-policy',
     },
     {
       icon: CreditCardIcon,
       title: 'Cash on Delivery',
-      description: 'Pay when your parcel arrives. No advance payment needed.',
+      description: 'Available across Pakistan, with a Rs. 100 COD fee shown at checkout.',
+      href: '/payment-methods',
+    },
+    {
+      icon: ChatBubbleLeftRightIcon,
+      title: 'Customer Support',
+      description: 'Reach our team on WhatsApp or email during business hours.',
+      href: '/contact-us',
     },
     {
       icon: ArrowPathIcon,
-      title: '7-day easy returns',
-      description: 'Changed your mind? Start a return within seven days.',
+      title: 'Eligible Returns',
+      description: 'Returns and exchanges follow our published policy.',
+      href: '/return-policy',
     },
     {
       icon: ShieldCheckIcon,
-      title: 'Safe & secure shopping',
-      description: 'Your details stay private and every order is tracked.',
+      title: 'Secure Payment Options',
+      description: 'COD always, plus bank transfer, JazzCash or Easypaisa when available.',
+      href: '/payment-methods',
     },
   ];
 
   return (
-    <section className="border-b border-gray-100 bg-gray-50 py-8">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-        {indicators.map((indicator) => (
-          <div key={indicator.title} className="flex items-start gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ruby-50/80 text-ruby-600 shadow-sm ring-1 ring-ruby-100">
-              <indicator.icon className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-charcoal-900">{indicator.title}</h3>
-              <p className="mt-0.5 text-xs leading-5 text-charcoal-500">{indicator.description}</p>
-            </div>
-          </div>
-        ))}
+    <section className="border-y border-line bg-white py-10 sm:py-12" aria-label="Why shop with Ruby's.pk">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-8 text-center">
+          <p className="eyebrow">Why shop with Ruby&apos;s?</p>
+          <h2 className="section-title mt-2">Clear promises, no surprises</h2>
+        </div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:gap-x-6 lg:grid-cols-5">
+          {indicators.map((indicator) => (
+            <Link
+              key={indicator.title}
+              href={indicator.href}
+              className="group flex flex-col items-center gap-3 text-center"
+            >
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blush/70 text-ruby-700 transition group-hover:bg-ruby-600 group-hover:text-white">
+                <indicator.icon className="h-5 w-5 stroke-[1.5]" />
+              </span>
+              <span>
+                <span className="block text-sm font-semibold text-ink group-hover:text-ruby-700">
+                  {indicator.title}
+                </span>
+                <span className="mt-1 block text-xs leading-5 text-muted">{indicator.description}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
       </div>
     </section>
   );

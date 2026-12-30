@@ -13,7 +13,7 @@ export default function RatingStars({ rating, count, size = 'sm', showValue = fa
   const rounded = Math.round(rating);
   return (
     <div className={cn('flex items-center gap-1.5', className)}>
-      <div className="flex items-center gap-0.5" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
+      <div className="flex items-center gap-0.5" role="img" aria-label={`${rating.toFixed(1)} out of 5 stars`}>
         {Array.from({ length: 5 }).map((_, index) => (
           <StarIcon
             key={index}

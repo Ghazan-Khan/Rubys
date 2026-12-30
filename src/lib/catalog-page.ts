@@ -5,13 +5,15 @@ import type { CategoryTree } from '@/lib/catalog';
 import {
   categoryBreadcrumbs,
   collectionJsonLd,
-  faqJsonLd,
   getCategoryFaqs,
   getNewArrivals,
   getRealBestSellers,
+  getRelevantBrands,
   getRelevantFacets,
+  hasRealSales,
 } from '@/lib/catalog';
 import { countProducts, getProducts } from '@/lib/products';
+import { stripBrandSuffix } from '@/lib/format';
 import type { Category } from '@/types';
 
 export function buildCategoryMetadata(
@@ -19,7 +21,7 @@ export function buildCategoryMetadata(
   tree: CategoryTree,
   canonicalPath: string
 ): Metadata {
-  const title = category.metaTitle || `${category.name} in Pakistan | Ruby's.pk`;
+  const title = stripBrandSuffix(category.metaTitle || `${category.name} in Pakistan`);
   const description =
     category.metaDescription ||
     category.description ||
@@ -57,14 +59,17 @@ export function loadCategoryPageData(
   const products = getProducts(state.filters);
   const total = countProducts(state.filters);
   const facets = getRelevantFacets(category.id);
+  const brands = getRelevantBrands(category.id);
+  const showPopularity = hasRealSales();
   const faqs = getCategoryFaqs(category.id);
   const bestSellers = getRealBestSellers(4, category.id);
   const newArrivals = getNewArrivals(4, category.id);
   const url = `${SITE.url.replace(/\/$/, '')}${canonicalPath}`;
 
+  // FAQ content is rendered on the page, but no FAQPage markup is emitted:
+  // Google limits FAQ rich results to authoritative government and health sites.
   const jsonLd = [
     collectionJsonLd(category, tree, url),
-    ...(faqJsonLd(faqs) ? [faqJsonLd(faqs)] : []),
     {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
@@ -82,6 +87,8 @@ export function loadCategoryPageData(
     products,
     total,
     facets,
+    brands,
+    showPopularity,
     faqs,
     bestSellers,
     newArrivals,

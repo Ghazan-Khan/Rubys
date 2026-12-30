@@ -1,8 +1,20 @@
 import { NextResponse } from 'next/server';
 import { AuthError, createSession, loginUser, sessionCookieOptions } from '@/lib/auth';
 import { isValidEmail } from '@/lib/format';
+import { loginRateLimited, recordLoginAttempt } from '@/lib/admin-auth';
+import {
+  crossOriginResponse,
+  getClientIp,
+  isSameOrigin,
+  rateLimit,
+  rateLimitResponse,
+} from '@/lib/security';
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return crossOriginResponse();
+  const ip = getClientIp(request);
+  if (!rateLimit(`auth-login:${ip}`, 20, 15 * 60 * 1000)) return rateLimitResponse(900);
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -20,14 +32,20 @@ export async function POST(request: Request) {
     );
   }
 
+  if (loginRateLimited(email.toLowerCase(), ip)) {
+    return rateLimitResponse(900);
+  }
+
   try {
     const user = loginUser(email, password);
+    recordLoginAttempt(email.toLowerCase(), ip, true);
     const session = createSession(user.id);
     const response = NextResponse.json({ success: true, user });
     response.cookies.set({ ...sessionCookieOptions, value: session.token });
     return response;
   } catch (error) {
     if (error instanceof AuthError) {
+      if (error.status === 401) recordLoginAttempt(email.toLowerCase(), ip, false);
       return NextResponse.json({ success: false, message: error.message }, { status: error.status });
     }
     console.error('Login failed', error);

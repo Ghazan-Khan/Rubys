@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { subscribeNewsletter } from '@/lib/marketing';
 import { isValidEmail } from '@/lib/format';
+import { guardPublicPost } from '@/lib/security';
 
 export async function POST(request: Request) {
+  const blocked = guardPublicPost(request, 'newsletter', 5, 3600);
+  if (blocked) return blocked;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -22,6 +26,7 @@ export async function POST(request: Request) {
     const result = subscribeNewsletter(email);
     return NextResponse.json({
       success: true,
+      alreadySubscribed: result.alreadySubscribed,
       message: result.alreadySubscribed
         ? 'You are already on the list — thank you!'
         : "You're subscribed. Welcome to Ruby's.pk!",

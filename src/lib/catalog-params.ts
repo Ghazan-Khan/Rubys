@@ -17,7 +17,7 @@ export interface CatalogQueryState {
 }
 
 const PAGE_SIZE = 12;
-const VALID_SORTS = new Set(['featured', 'newest', 'price-asc', 'price-desc', 'rating', 'name']);
+const VALID_SORTS = new Set(['featured', 'newest', 'price-asc', 'price-desc', 'rating', 'name', 'popular']);
 const ATTRIBUTE_KEYS = new Set([
   'Available Sizes',
   'Color',
@@ -64,9 +64,12 @@ export function parseCatalogParams(
     }
   }
 
+  const brand = (searchParams.brand ?? '').trim().slice(0, 60);
+
   const filters: ProductFilters = {
     parentCategoryId: scope?.parentCategoryId,
     category: scope?.category,
+    brand: brand || undefined,
     query: query || undefined,
     searchTerms: query ? expandSearchTerms(query) : undefined,
     minPrice: numberOrUndefined(searchParams.min),

@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
 import { AuthError, changePassword, getCurrentUser } from '@/lib/auth';
+import { crossOriginResponse, isSameOrigin, rateLimit, rateLimitResponse } from '@/lib/security';
 
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return crossOriginResponse();
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ success: false, message: 'Please sign in.' }, { status: 401 });
   }
+  if (!rateLimit(`password-change:${user.id}`, 5, 15 * 60 * 1000)) return rateLimitResponse(900);
 
   let body: Record<string, unknown>;
   try {

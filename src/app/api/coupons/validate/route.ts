@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { validateCoupon } from '@/lib/coupons';
+import { guardPublicPost } from '@/lib/security';
 
 export async function POST(request: Request) {
+  const blocked = guardPublicPost(request, 'coupon-validate', 20, 600);
+  if (blocked) return blocked;
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;

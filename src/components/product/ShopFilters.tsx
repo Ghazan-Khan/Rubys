@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AdjustmentsHorizontalIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import type { Category } from '@/types';
-import type { AttributeFacet } from '@/lib/catalog';
+import type { AttributeFacet, BrandFacet } from '@/lib/catalog';
 import { cn } from '@/lib/format';
 
 interface ShopFiltersProps {
@@ -13,6 +13,7 @@ interface ShopFiltersProps {
   activeCategory?: string;
   hideCategories?: boolean;
   facets?: AttributeFacet[];
+  brands?: BrandFacet[];
   subcategories?: Category[];
   activeSubcategory?: string;
 }
@@ -29,6 +30,7 @@ export default function ShopFilters({
   activeCategory,
   hideCategories = false,
   facets = [],
+  brands = [],
   subcategories = [],
   activeSubcategory,
 }: ShopFiltersProps) {
@@ -42,12 +44,14 @@ export default function ShopFilters({
   const [onSale, setOnSale] = useState(searchParams.get('sale') === '1');
   const [inStock, setInStock] = useState(searchParams.get('stock') === 'in');
 
+  const activeBrand = searchParams.get('brand') || '';
   const hasFilters = Boolean(
     searchParams.get('q') ||
       searchParams.get('min') ||
       searchParams.get('max') ||
       searchParams.get('sale') ||
       searchParams.get('stock') ||
+      activeBrand ||
       [...searchParams.keys()].some((key) => key.startsWith('attr_'))
   );
 
@@ -74,6 +78,13 @@ export default function ShopFilters({
       else params.delete('stock');
     });
     setOpen(false);
+  }
+
+  function toggleBrand(name: string) {
+    pushParams((params) => {
+      if (params.get('brand') === name) params.delete('brand');
+      else params.set('brand', name);
+    });
   }
 
   function toggleAttribute(facetKey: string, value: string) {
@@ -224,6 +235,33 @@ export default function ShopFilters({
         </div>
       )}
 
+      {brands.length > 0 && (
+        <div className="border-t border-gray-100 pt-5">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-charcoal-500">Brand</p>
+          <div className="flex flex-wrap gap-1.5">
+            {brands.map((brand) => {
+              const active = activeBrand === brand.name;
+              return (
+                <button
+                  key={brand.name}
+                  type="button"
+                  onClick={() => toggleBrand(brand.name)}
+                  aria-pressed={active}
+                  className={cn(
+                    'rounded-full border px-2.5 py-1 text-[11px] font-medium transition',
+                    active
+                      ? 'border-ruby-600 bg-ruby-600 text-white'
+                      : 'border-gray-200 bg-white text-charcoal-600 hover:border-ruby-300 hover:text-ruby-700'
+                  )}
+                >
+                  {brand.name} ({brand.count})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {facets.map((facet) => (
         <div key={facet.key} className="border-t border-gray-100 pt-5">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-charcoal-500">{facet.label}</p>
@@ -305,9 +343,9 @@ export default function ShopFilters({
         </button>
       </div>
 
-      <aside className="hidden lg:block">
+      <div className="hidden lg:block">
         <div className="sticky top-32 max-h-[calc(100vh-9rem)] overflow-y-auto rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">{panel}</div>
-      </aside>
+      </div>
 
       {open && (
         <div className="fixed inset-0 z-[60] lg:hidden">

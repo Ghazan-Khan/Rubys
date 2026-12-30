@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { CheckBadgeIcon, HeartIcon, MapPinIcon, ShieldCheckIcon, TruckIcon } from '@heroicons/react/24/outline';
 import PageHero from '@/components/ui/PageHero';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
+import TrackedWhatsAppLink from '@/components/analytics/TrackedWhatsAppLink';
 import { SITE, WHATSAPP_URL } from '@/lib/constants';
 
 export const metadata: Metadata = {
@@ -85,8 +86,8 @@ export default function AboutUsPage() {
                 {[
                   { label: 'Based in', value: 'Peshawar, KPK' },
                   { label: 'Delivery', value: 'All provinces of Pakistan' },
-                  { label: 'Dispatch', value: 'Same day before 2 PM' },
-                  { label: 'Payment', value: 'COD, bank, JazzCash, Easypaisa' },
+                  { label: 'Dispatch', value: 'Same day before 2 PM (business days)' },
+                  { label: 'Payment', value: 'COD always; digital options when available' },
                   { label: 'Returns', value: '7 days on eligible items' },
                   { label: 'Support', value: 'Email, phone and WhatsApp' },
                 ].map((item) => (
@@ -108,9 +109,9 @@ export default function AboutUsPage() {
                 <a href={`tel:${SITE.phone.replace(/\s/g, '')}`} className="hover:underline">{SITE.phone}</a>
               </p>
               <p className="text-xs font-semibold text-ruby-700">
-                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                <TrackedWhatsAppLink href={WHATSAPP_URL} placement="about_page" className="hover:underline">
                   WhatsApp {SITE.whatsapp}
-                </a>
+                </TrackedWhatsAppLink>
               </p>
               <Link href="/contact-us" className="mt-3 inline-block rounded-lg bg-white px-4 py-2 text-xs font-semibold text-ruby-700 shadow-sm hover:bg-ruby-100">
                 Get in touch

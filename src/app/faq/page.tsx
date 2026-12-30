@@ -30,7 +30,7 @@ const FAQS = [
   {
     question: 'How much does shipping cost?',
     answer:
-      'Delivery is Rs. 150 in KPK (free over Rs. 2,000), Rs. 200 in Punjab and Sindh (free over Rs. 2,500), Rs. 300 in Balochistan (free over Rs. 3,000) and Rs. 350 in Gilgit-Baltistan/AJK (free over Rs. 3,500).',
+      'Delivery is Rs. 150 in KPK (free over Rs. 2,000), Rs. 200 in Punjab and Sindh (free over Rs. 2,500), Rs. 300 in Balochistan (free over Rs. 3,000) and Rs. 350 in Gilgit-Baltistan/AJK (free over Rs. 3,500). A Rs. 100 Cash on Delivery fee applies to COD orders and is shown at checkout.',
   },
   {
     question: 'Can I track my order?',
@@ -55,7 +55,12 @@ const FAQS = [
   {
     question: 'What payment methods do you accept?',
     answer:
-      'We accept Cash on Delivery, bank transfer, JazzCash and Easypaisa. For digital payments, our team shares the payment details after you place your order and confirms it once payment is verified.',
+      'Cash on Delivery is always available. Bank transfer, JazzCash and Easypaisa appear at checkout only when their receiving details are set up. For digital payments, our team shares the payment details after you place your order and confirms it once payment is verified.',
+  },
+  {
+    question: 'Is there a fee for Cash on Delivery?',
+    answer:
+      'Yes. A Rs. 100 Cash on Delivery handling fee applies to COD orders. It is added at checkout and shown in your order summary before you place the order. Other available payment methods have no extra fee.',
   },
   {
     question: 'Can I change my delivery address after ordering?',
@@ -75,19 +80,10 @@ const FAQS = [
 ];
 
 export default function FaqPage() {
-  const faqSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: FAQS.map((faq) => ({
-      '@type': 'Question',
-      name: faq.question,
-      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
-    })),
-  };
-
+  // Visible FAQs stay on the page. FAQPage rich results are limited by Google to
+  // authoritative government and health sites, so no FAQPage markup is emitted here.
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <PageHero
         eyebrow="Help centre"
         title="Frequently asked questions"

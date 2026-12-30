@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import ProductResults from '@/components/product/ProductResults';
 import ProductCard from '@/components/product/ProductCard';
-import type { AttributeFacet, CategoryFaq, CategoryTree } from '@/lib/catalog';
+import type { AttributeFacet, BrandFacet, CategoryFaq, CategoryTree } from '@/lib/catalog';
 import type { Category, Product } from '@/types';
 import { SITE } from '@/lib/constants';
 
@@ -16,6 +16,8 @@ interface CategoryLandingViewProps {
   sort: string;
   searchParams: Record<string, string | undefined>;
   facets: AttributeFacet[];
+  brands?: BrandFacet[];
+  showPopularity?: boolean;
   faqs: CategoryFaq[];
   bestSellers: Product[];
   newArrivals: Product[];
@@ -31,6 +33,8 @@ export default function CategoryLandingView({
   sort,
   searchParams,
   facets,
+  brands,
+  showPopularity,
   faqs,
   bestSellers,
   newArrivals,
@@ -69,7 +73,7 @@ export default function CategoryLandingView({
       </div>
 
       {/* Editorial category banner */}
-      <section className="relative overflow-hidden border-b border-line bg-gradient-to-br from-[#FAF8F5] via-[#F6ECE9] to-[#E8CFCB]/50">
+      <section className="relative overflow-hidden border-b border-line bg-gradient-to-br from-[#FFF9F5] via-[#FBF1EE] to-[#F4E4E5]">
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-blush/50 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-gold/15 blur-3xl" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.4fr_1fr] lg:px-8">
@@ -202,6 +206,8 @@ export default function CategoryLandingView({
             hideCategories
             sort={sort}
             facets={facets}
+            brands={brands}
+            showPopularity={showPopularity}
             subcategories={isMain ? subcategories : siblings}
             alternatives={alternatives}
             emptyTitle={

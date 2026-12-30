@@ -3,7 +3,8 @@ import type { PaymentMethod, ShippingZone, OrderStatus } from '@/types';
 export const SITE = {
   name: "Ruby's.pk",
   tagline: "Women's Fashion, Beauty & Lifestyle Boutique in Pakistan",
-  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://rubys.pk',
+  // Normalised without a trailing slash so canonical and schema URLs never double up.
+  url: (process.env.NEXT_PUBLIC_SITE_URL || 'https://rubys.pk').replace(/\/+$/, ''),
   email: 'shop@rubys.pk',
   phone: '+92 301 404 0564',
   whatsapp: '+92 301 404 0564',
@@ -190,6 +191,7 @@ export const ORDER_STATUS_META: Record<
 
 export const PRODUCT_SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
+  { value: 'popular', label: 'Popularity' },
   { value: 'newest', label: 'Newest first' },
   { value: 'price-asc', label: 'Price: low to high' },
   { value: 'price-desc', label: 'Price: high to low' },

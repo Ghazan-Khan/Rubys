@@ -62,15 +62,18 @@ console.log('Migrations applied.');
 db.exec(fs.readFileSync(seedPath, 'utf8'));
 console.log('Seed data loaded.');
 
-// A demo customer so the account and order-tracking flows can be tested.
-const demoEmail = 'demo@rubys.pk';
+// Optional demo customer for local testing only. Set SEED_DEMO_USER=1 and
+// SEED_DEMO_PASSWORD (8+ characters) in the environment. Nothing is seeded or
+// printed by default, so no demonstration login is exposed.
+const demoEmail = process.env.SEED_DEMO_EMAIL || 'demo@rubys.pk';
+const demoPassword = process.env.SEED_DEMO_PASSWORD || '';
 const existingDemo = db.prepare('SELECT id FROM users WHERE email = ?').get(demoEmail);
-if (!existingDemo) {
+if (process.env.SEED_DEMO_USER === '1' && demoPassword.length >= 8 && !existingDemo) {
   const id = randomUUID();
   db.prepare(
     `INSERT INTO users (id, first_name, last_name, email, phone, password_hash, role)
      VALUES (?, ?, ?, ?, ?, ?, 'customer')`
-  ).run(id, 'Demo', 'Customer', demoEmail, '03001234567', hashPassword('Demo@1234'));
+  ).run(id, 'Demo', 'Customer', demoEmail, '03001234567', hashPassword(demoPassword));
 
   const orderId = randomUUID();
   const orderNumber = 'RB-DEMO-1001';
@@ -94,7 +97,7 @@ if (!existingDemo) {
     `INSERT INTO order_items (id, order_id, product_id, product_name, product_sku, product_emoji, quantity, unit_price, total_price)
      VALUES (?, ?, 'p-11', 'Ceramic Coffee Mug Set', 'RB-HOM-001', '☕', 1, 789, 789)`
   ).run(randomUUID(), orderId);
-  console.log('Demo account created: demo@rubys.pk / Demo@1234');
+  console.log('Optional demo customer created from SEED_DEMO_* environment values.');
 }
 
 const counts = {
