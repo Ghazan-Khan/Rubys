@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: settings.metaTitle,
       description: settings.metaDescription,
       siteName: "Ruby's.pk",
-      images: [{ url: '/images/logo-original.jpg', width: 1024, height: 576, alt: "Ruby's.pk" }],
+      images: [{ url: '/images/logo-original.jpg', width: 1600, height: 882, alt: "Ruby's.pk" }],
     },
     twitter: {
       card: 'summary_large_image',

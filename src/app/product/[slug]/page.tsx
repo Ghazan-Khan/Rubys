@@ -66,7 +66,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       siteName: SITE.name,
       images: images[0]
         ? [{ url: images[0].url, alt: product.name }]
-        : [{ url: '/images/logo-original.jpg', width: 1024, height: 576, alt: "Ruby's.pk" }],
+        : [{ url: '/images/logo-original.jpg', width: 1600, height: 882, alt: "Ruby's.pk" }],
     },
     twitter: {
       card: 'summary_large_image',

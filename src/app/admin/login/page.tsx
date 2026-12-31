@@ -23,15 +23,11 @@ export default async function AdminLoginPage() {
             <Image
               src="/images/logo-dark.webp"
               alt="Rubys.pk Official Logo"
-              width={140}
-              height={72}
+              width={1648}
+              height={872}
               priority
-              className="h-12 w-auto object-contain drop-shadow-md"
+              className="h-16 w-auto object-contain drop-shadow-md sm:h-20"
             />
-            <span className="flex items-baseline font-black tracking-tighter text-3xl select-none leading-none drop-shadow-sm">
-              <span className="text-white font-black">Rubys</span>
-              <span className="text-ruby-500 font-black text-2xl">.pk</span>
-            </span>
           </div>
           <h1 className="mt-4 text-xl font-bold tracking-tight text-white">
             Staff & Admin Portal

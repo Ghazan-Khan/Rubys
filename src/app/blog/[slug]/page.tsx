@@ -87,7 +87,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       siteName: SITE.name,
       publishedTime: isoDate(post.publishedAt || post.createdAt),
       modifiedTime: isoDate(post.updatedAt || post.publishedAt || post.createdAt),
-      images: [{ url: `${SITE.url}/images/logo-original.jpg`, width: 1024, height: 576, alt: "Ruby's.pk" }],
+      images: [{ url: `${SITE.url}/images/logo-original.jpg`, width: 1600, height: 882, alt: "Ruby's.pk" }],
     },
     twitter: {
       card: 'summary_large_image',

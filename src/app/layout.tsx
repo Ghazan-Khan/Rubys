@@ -90,8 +90,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: '/images/logo-original.jpg',
-        width: 1024,
-        height: 576,
+        width: 1600,
+        height: 882,
         alt: "Ruby's.pk - Premium Online Boutique for Women",
       },
     ],

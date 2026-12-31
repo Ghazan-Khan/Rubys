@@ -88,10 +88,10 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
               <Image
                 src="/images/logo.webp"
                 alt="Rubys.pk Official Logo"
-                width={156}
-                height={45}
+                width={1648}
+                height={872}
                 priority
-                className="h-9 w-auto object-contain sm:h-12"
+                className="h-10 w-auto object-contain sm:h-14"
               />
             </Link>
 

@@ -68,9 +68,9 @@ export default function Footer({ categories = [], paymentLabels = [] }: FooterPr
               <Image
                 src="/images/logo-dark.webp"
                 alt="Rubys.pk Official Logo"
-                width={156}
-                height={45}
-                className="h-10 w-auto object-contain"
+                width={1648}
+                height={872}
+                className="h-14 w-auto object-contain"
               />
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-ivory/70">

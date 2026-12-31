@@ -87,9 +87,9 @@ export default function AdminShell({ user, children }: AdminShellProps) {
           <Image
             src="/images/logo-dark.webp"
             alt="Rubys.pk Official Logo"
-            width={100}
-            height={52}
-            className="h-7 w-auto object-contain"
+            width={1648}
+            height={872}
+            className="h-10 w-auto object-contain"
           />
         </Link>
         <span className="rounded bg-ruby-900/60 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ruby-200">

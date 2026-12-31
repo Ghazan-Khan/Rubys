@@ -37,7 +37,13 @@ clipping fixes, the secure admin password tool and the final tests.
   `src/app/admin/(dashboard)/products/page.tsx`.
 - Logo alt text "Rubys.pk Official Logo" and homepage links: Header, Footer,
   `src/components/admin/AdminShell.tsx`, `src/app/admin/login/page.tsx`.
-- Scripts: `package.json` (`admin:set-password` script added).
+- Owner's uploaded logo (red plaque with white "Rubys.pk" lettering, 1600×882) used as the
+  official logo: `public/images/logo-original.jpg` (exact upload), plus `logo.webp`, `logo.png`
+  and `logo-dark.webp` (same shape, outer white background removed, original 1648×872 viewBox
+  ratio kept), and PWA/favicon icons `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`,
+  `favicon-32.png`, `src/app/icon.png`, `src/app/apple-icon.png`; old `src/app/icon.svg` removed.
+- Scripts: `package.json` (`admin:set-password` script added), `scripts/build-logo-assets.mjs`
+  (rebuilds all logo and icon files from the uploaded image).
 
 ## 2. Summary of design changes
 
@@ -52,9 +58,11 @@ clipping fixes, the secure admin password tool and the final tests.
 - White and soft-pink backgrounds dominate; red is used for primary actions and accents.
 - Footer recoloured to dark charcoal (`#222222`) with the brand logo and accessible red-tinted
   headings; all required policy/company/help links and payment labels remain.
-- Header keeps the existing sticky layout, logo on the left, search, account, wishlist, cart with
-  live count, mega-menu category navigation and mobile drawer. The new red "Install App" button
-  sits with the header actions and is compact on mobile.
+- Header keeps the existing sticky layout, logo on the left (h-10 mobile, h-14 desktop, no
+  stretch or crop, links home), search, account, wishlist, cart with live count, mega-menu
+  category navigation and mobile drawer. The new red "Install App" button sits with the header
+  actions and is compact on mobile. Footer logo is h-14; admin sidebar logo is h-10; admin login
+  shows the logo at h-16/h-20 (the old duplicate text wordmark was removed).
 - Header desktop category navigation now starts from the left with smooth horizontal scrolling so
   no category is cut off at the left edge. Mega menu and mobile accordion still show every active
   category and its subcategories.
@@ -150,6 +158,7 @@ the real database was not modified.
 | Axe accessibility (desktop and mobile) | 0 violations on checked pages |
 | Interactive browser checks | Wishlist, add to cart, coupon, checkout form, search suggestions, mobile menu all work; 0 console errors; 0 failed requests |
 | Visual screenshot review | Home desktop and mobile, cart mobile and checkout mobile reviewed after the fixes; header, logo, Install App button and layout look correct |
+| New logo check (after owner upload) | Home desktop/mobile, footer desktop/mobile and admin login screenshots reviewed: new red-plaque logo shown at true ratio 1.89, readable on white and dark backgrounds, no horizontal overflow at 375px (docW 375) |
 
 Known content warnings from the SEO suite: some page titles are longer than 65 characters, some
 meta descriptions are outside 50–165 characters, 48 of 246 products have no photo (placeholder
@@ -183,8 +192,9 @@ archived-catalog products remain in the sitemap pending a business decision.
 - Phase 1–2 (audit and component/auth/database map): done in earlier work; documented in
   `docs/technical-audit.md`, `docs/redesign-plan.md`, `docs/security-report.md`.
 - Phase 3 (global colour system): done (red palette and CSS variables).
-- Phase 4 (logo and header): done (existing uploaded Rubys.pk logo retained at original
-  proportions, alt text updated, Install App button added, sticky header kept).
+- Phase 4 (logo and header): done (owner's uploaded red-plaque logo used at original
+  proportions with white background removed for dark surfaces, alt text "Rubys.pk Official Logo",
+  links home, icons rebuilt from the same logo, Install App button added, sticky header kept).
 - Phase 5 (admin credentials): email active; password update tool ready and tested; real password
   change waits for the owner-supplied password.
 - Phase 6 (Install App / PWA): done and locally verified; native prompt needs HTTPS device test.
