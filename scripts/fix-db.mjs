@@ -69,13 +69,18 @@ for (const [column, definition] of [
   ['cancellation_reason', 'TEXT'],
   ['cancelled_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
   ['created_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
-  ['status_updated_at', "TEXT NOT NULL DEFAULT (datetime('now'))"],
+  // SQLite cannot ADD COLUMN with a non-constant default such as datetime('now').
+  // Add the column as nullable TEXT, then backfill existing rows below.
+  ['status_updated_at', 'TEXT'],
 ]) {
   if (!orderColumns.includes(column)) {
     db.exec(`ALTER TABLE orders ADD COLUMN ${column} ${definition}`);
     console.log(`Added orders.${column}`);
   }
 }
+db.exec(
+  "UPDATE orders SET status_updated_at = COALESCE(updated_at, created_at, datetime('now')) WHERE status_updated_at IS NULL"
+);
 
 if (!columnsOf('order_items').includes('variation')) {
   db.exec('ALTER TABLE order_items ADD COLUMN variation TEXT');

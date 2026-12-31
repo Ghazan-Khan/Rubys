@@ -143,7 +143,9 @@ function applyMigrations(database: DatabaseSync) {
     ['cancellation_reason', 'TEXT'],
     ['cancelled_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
     ['created_by', 'TEXT REFERENCES users(id) ON DELETE SET NULL'],
-    ['status_updated_at', "TEXT NOT NULL DEFAULT (datetime('now'))"],
+    // SQLite cannot ADD COLUMN with a non-constant default such as datetime('now').
+    // Add the column as nullable TEXT, then backfill existing rows below.
+    ['status_updated_at', 'TEXT'],
   ];
 
   for (const [column, definition] of addedOrderColumns) {
@@ -151,6 +153,9 @@ function applyMigrations(database: DatabaseSync) {
       database.exec(`ALTER TABLE orders ADD COLUMN ${column} ${definition}`);
     }
   }
+  database.exec(
+    "UPDATE orders SET status_updated_at = COALESCE(updated_at, created_at, datetime('now')) WHERE status_updated_at IS NULL"
+  );
 
   const orderItemColumns = columnNames(database, 'order_items');
   if (!orderItemColumns.includes('variation')) {
