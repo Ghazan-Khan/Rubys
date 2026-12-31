@@ -73,10 +73,10 @@ export default function CategoryLandingView({
       </div>
 
       {/* Editorial category banner */}
-      <section className="relative overflow-hidden border-b border-line bg-gradient-to-br from-[#FFF9F5] via-[#FBF1EE] to-[#F4E4E5]">
+      <section className="relative overflow-hidden border-b border-line bg-gradient-to-br from-ivory via-white to-blush">
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-blush/50 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-gold/15 blur-3xl" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.4fr_1fr] lg:px-8">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:px-8">
           <div>
             <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.25em] text-rose">
               {parent ? parent.name : "Ruby's.pk Collection"}

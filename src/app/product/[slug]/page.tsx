@@ -176,7 +176,7 @@ export default async function ProductPage({ params }: { params: Params }) {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-12">
           <div>
             <ProductGallery
               images={images}
@@ -274,7 +274,7 @@ export default async function ProductPage({ params }: { params: Params }) {
               <TrackedWhatsAppLink
                 href={whatsappHref}
                 placement="product_page"
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-[#25D366] bg-[#25D366]/5 px-4 py-2.5 text-sm font-semibold text-[#128C4A] transition hover:bg-[#25D366] hover:text-white"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-[#128C4A] bg-[#128C4A]/5 px-4 py-2.5 text-sm font-semibold text-[#0B6B38] transition hover:bg-[#0E7A3F] hover:text-white"
               >
                 <ChatBubbleLeftRightIcon className="h-4 w-4" /> Ask on WhatsApp
               </TrackedWhatsAppLink>
@@ -329,7 +329,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         </div>
 
         {/* Product details, benefits and specifications */}
-        <section className="mt-12 grid gap-8 border-t border-line pt-10 lg:grid-cols-[1.3fr_0.7fr]">
+        <section className="mt-12 grid grid-cols-1 gap-8 border-t border-line pt-10 lg:grid-cols-[1.3fr_0.7fr]">
           <div>
             <h2 className="font-editorial text-2xl font-semibold text-ink">Product details</h2>
             <div className="prose-ruby mt-4 text-sm">
@@ -427,7 +427,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 <TrackedWhatsAppLink
                   href={whatsappHref}
                   placement="product_help_card"
-                  className="rounded-full bg-[#25D366] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#1eb958]"
+                  className="rounded-full bg-[#0E7A3F] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#0B6B38]"
                 >
                   Chat on WhatsApp
                 </TrackedWhatsAppLink>
@@ -476,7 +476,7 @@ export default async function ProductPage({ params }: { params: Params }) {
             )}
           </div>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[320px_1fr]">
+          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr]">
             <div className="space-y-4">
               {stats.total > 0 && (
                 <div className="rounded-2xl border border-line bg-white p-5 shadow-soft">

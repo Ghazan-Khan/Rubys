@@ -22,7 +22,7 @@ export default function SlimPromoBanner({
   const content = (
     <div
       className={`relative flex min-h-[116px] w-full items-center overflow-hidden rounded-3xl text-white shadow-soft sm:min-h-[136px] lg:min-h-[148px] ${
-        hasImage ? 'bg-ink' : 'bg-gradient-to-r from-[#7E4C56] via-[#9E5F6C] to-[#8A6A38]'
+        hasImage ? 'bg-ink' : 'bg-gradient-to-r from-[#850008] via-[#B8000B] to-[#E50914]'
       }`}
     >
       {banner.imageUrl && (

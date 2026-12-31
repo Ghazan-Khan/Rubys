@@ -85,7 +85,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
       >
         {archived && <input type="hidden" name="archived" value="1" />}
-        <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]">
           <div className="relative">
             <label htmlFor="admin-product-search" className="sr-only">
               Search products

@@ -3,14 +3,14 @@ import { ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import type { Category } from '@/types';
 
 const GRADIENTS: Record<string, string> = {
-  'cat-beauty-personal-care': 'from-[#FBEFF0] to-[#F4E4E5]',
-  'cat-wellness-comfort': 'from-[#FFF9F5] to-[#F4E4E5]',
-  'cat-jewelry-accessories': 'from-[#FBF4E8] to-[#F1E5CE]',
-  'cat-hair-care-styling': 'from-[#FBF0F2] to-[#F4E4E5]',
-  'cat-fashion-loungewear': 'from-[#FBF1EE] to-[#F2DDE0]',
-  'cat-footwear-accessories': 'from-[#F7F1EA] to-[#EFE3D3]',
-  'cat-travel-organization': 'from-[#FAF5F0] to-[#F4E4E5]',
-  'cat-seasonal-gifts': 'from-[#FBF0EF] to-[#F1E3C9]',
+  'cat-beauty-personal-care': 'from-[#FFF4F4] to-[#FFE8E8]',
+  'cat-wellness-comfort': 'from-[#FFF8F8] to-[#FDECEC]',
+  'cat-jewelry-accessories': 'from-[#FFF6F1] to-[#FFE9E4]',
+  'cat-hair-care-styling': 'from-[#FFF4F4] to-[#FDECEC]',
+  'cat-fashion-loungewear': 'from-[#FFF6F6] to-[#FFE8E8]',
+  'cat-footwear-accessories': 'from-[#FFF7F3] to-[#FFEDE8]',
+  'cat-travel-organization': 'from-[#FFF8F8] to-[#FDECEC]',
+  'cat-seasonal-gifts': 'from-[#FFF4F2] to-[#FFE9E4]',
 };
 
 export default function FeaturedCategories({ categories }: { categories: Category[] }) {

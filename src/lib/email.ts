@@ -109,19 +109,19 @@ function emailShell(title: string, body: string): string {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(title)}</title>
   </head>
-  <body style="margin:0;background:#fff5f5;font-family:Arial,Helvetica,sans-serif;color:#262626;">
+  <body style="margin:0;background:#FFF8F8;font-family:Arial,Helvetica,sans-serif;color:#262626;">
     <div style="max-width:620px;margin:0 auto;padding:24px 12px;">
-      <div style="background:linear-gradient(135deg,#7E4C56,#9E5F6C);border-radius:16px 16px 0 0;padding:24px;text-align:center;color:#fff;">
+      <div style="background:linear-gradient(135deg,#850008,#E50914);border-radius:16px 16px 0 0;padding:24px;text-align:center;color:#fff;">
         <div style="font-size:26px;font-weight:900;letter-spacing:-1px;">Ruby's.pk</div>
-        <div style="font-size:12px;margin-top:4px;color:#ffe4e6;">Fashion, beauty & jewellery for her</div>
+        <div style="font-size:12px;margin-top:4px;color:#FFE4E4;">Fashion, beauty & jewellery for her</div>
       </div>
       <div style="background:#fff;border-radius:0 0 16px 16px;padding:28px 24px;box-shadow:0 8px 24px rgba(0,0,0,.06);">
         ${body}
       </div>
       <div style="text-align:center;font-size:11px;color:#737373;padding:20px 8px;line-height:1.6;">
         Ruby's.pk · Peshawar, Khyber Pakhtunkhwa, Pakistan<br />
-        <a href="${escapeHtml(SITE.url)}" style="color:#9E5F6C;">${escapeHtml(SITE.url)}</a> ·
-        <a href="mailto:${escapeHtml(SITE.email)}" style="color:#9E5F6C;">${escapeHtml(SITE.email)}</a>
+        <a href="${escapeHtml(SITE.url)}" style="color:#B8000B;">${escapeHtml(SITE.url)}</a> ·
+        <a href="mailto:${escapeHtml(SITE.email)}" style="color:#B8000B;">${escapeHtml(SITE.email)}</a>
       </div>
     </div>
   </body>
@@ -183,7 +183,7 @@ function orderDetails(order: Order): string {
       ${escapeHtml(order.shippingCity)}, ${escapeHtml(order.shippingProvince)} ${escapeHtml(order.shippingPostalCode || '')}
     </div>
     <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#525252;">
-      Need help? Email <a href="mailto:${escapeHtml(SITE.email)}" style="color:#9E5F6C;">${escapeHtml(SITE.email)}</a>
+      Need help? Email <a href="mailto:${escapeHtml(SITE.email)}" style="color:#B8000B;">${escapeHtml(SITE.email)}</a>
       or message us on WhatsApp from the website. Customer support: ${escapeHtml(SITE.email)}.
     </p>`;
 }

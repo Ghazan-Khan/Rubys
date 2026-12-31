@@ -71,7 +71,7 @@ export default function CartView({ coupons = [] }: CartViewProps) {
 
   if (!ready) {
     return (
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="h-64 animate-pulse rounded-2xl bg-gray-100" />
         <div className="h-80 animate-pulse rounded-2xl bg-gray-100" />
       </div>
@@ -99,8 +99,8 @@ export default function CartView({ coupons = [] }: CartViewProps) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-4">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="min-w-0 space-y-4">
         <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-white px-4 py-3">
           <p className="text-sm font-semibold text-charcoal-800">
             {items.reduce((sum, item) => sum + item.quantity, 0)} item
@@ -190,14 +190,14 @@ export default function CartView({ coupons = [] }: CartViewProps) {
           <TrackedWhatsAppLink
             href={cartWhatsAppHref}
             placement="cart_page"
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-[#25D366] bg-[#25D366]/5 px-4 py-2 text-xs font-semibold text-[#128C4A] transition hover:bg-[#25D366] hover:text-white"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-[#128C4A] bg-[#128C4A]/5 px-4 py-2 text-xs font-semibold text-[#0B6B38] transition hover:bg-[#0E7A3F] hover:text-white"
           >
             Ask about my cart on WhatsApp
           </TrackedWhatsAppLink>
         </div>
       </div>
 
-      <aside className="lg:sticky lg:top-32 lg:h-fit">
+      <aside className="min-w-0 lg:sticky lg:top-32 lg:h-fit">
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <h2 className="text-base font-bold text-charcoal-900">Order summary</h2>
 

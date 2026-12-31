@@ -4,56 +4,16 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { cn } from '@/lib/format';
 
-const PALETTES: Record<string, string> = {
-  'Clothing & Fashion': 'from-[#F4E4E5] via-[#FFF9F5] to-[#EFD4D7]',
-  'Beauty & Skincare': 'from-[#F7E9EA] via-[#FFF9F5] to-[#F4E4E5]',
-  'Bags & Accessories': 'from-[#F3E8D6] via-[#FFF9F5] to-[#EFE0CC]',
-  'Jewellery & Watches': 'from-[#F4EAD2] via-[#FFF9F5] to-[#EFE2C8]',
-  'Shoes & Footwear': 'from-[#F1E9DF] via-[#FFF9F5] to-[#EADFD2]',
-  'Undergarments': 'from-[#F4E4E5] via-[#FFF9F5] to-[#F1DDE0]',
-  'Lifestyle & Personal Care': 'from-[#F3EBE2] via-[#FFF9F5] to-[#EFE0D5]',
-  'Fashion & Clothing': 'from-[#F4E4E5] via-[#FFF9F5] to-[#EFD4D7]',
-  'Beauty & Health': 'from-[#F7E9EA] via-[#FFF9F5] to-[#F4E4E5]',
-  'Home & Living': 'from-[#F3E8D6] via-[#FFF9F5] to-[#EFE0CC]',
-};
+// One consistent red-and-white placeholder palette for every department.
+const DEFAULT_PALETTE = 'from-[#FFF1F1] via-white to-[#FFE3E3]';
+const DEFAULT_ACCENT = 'bg-[#E50914]/10';
 
-const ACCENTS: Record<string, string> = {
-  'Clothing & Fashion': 'bg-[#C98591]/30',
-  'Beauty & Skincare': 'bg-[#C98591]/25',
-  'Bags & Accessories': 'bg-[#B99A62]/25',
-  'Jewellery & Watches': 'bg-[#B99A62]/30',
-  'Shoes & Footwear': 'bg-[#B99A62]/20',
-  'Undergarments': 'bg-[#C98591]/25',
-  'Lifestyle & Personal Care': 'bg-[#C98591]/25',
-  'Fashion & Clothing': 'bg-[#C98591]/30',
-  'Beauty & Health': 'bg-[#C98591]/25',
-  'Home & Living': 'bg-[#B99A62]/25',
-};
-
-const NEW_DEPARTMENTS = [
-  'Beauty & Personal Care',
-  'Wellness & Comfort',
-  'Jewelry & Accessories',
-  'Hair Care & Styling',
-  'Fashion & Loungewear',
-  'Footwear Accessories',
-  'Travel & Organization',
-  'Seasonal & Gifts',
-];
-
-const DEFAULT_PALETTE = 'from-[#F4E4E5] via-[#FFF9F5] to-[#F1E3D3]';
-const DEFAULT_ACCENT = 'bg-[#C98591]/25';
-
-function paletteFor(categoryName?: string | null): string {
-  if (!categoryName) return DEFAULT_PALETTE;
-  if (NEW_DEPARTMENTS.includes(categoryName)) return DEFAULT_PALETTE;
-  return PALETTES[categoryName] || DEFAULT_PALETTE;
+function paletteFor(_categoryName?: string | null): string {
+  return DEFAULT_PALETTE;
 }
 
-function accentFor(categoryName?: string | null): string {
-  if (!categoryName) return DEFAULT_ACCENT;
-  if (NEW_DEPARTMENTS.includes(categoryName)) return DEFAULT_ACCENT;
-  return ACCENTS[categoryName] || DEFAULT_ACCENT;
+function accentFor(_categoryName?: string | null): string {
+  return DEFAULT_ACCENT;
 }
 
 interface ProductArtworkProps {

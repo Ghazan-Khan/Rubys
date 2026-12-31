@@ -15,6 +15,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import SearchAutocomplete from '@/components/layout/SearchAutocomplete';
+import InstallAppButton from '@/components/pwa/InstallAppButton';
 import type { Category, User } from '@/types';
 import { cn } from '@/lib/format';
 
@@ -81,16 +82,16 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
           <div className="flex h-16 items-center justify-between gap-3 sm:h-[76px] sm:gap-6">
             <Link
               href="/"
-              className="flex shrink-0 items-center transition-opacity hover:opacity-85"
-              aria-label="Ruby's.pk home"
+              className="flex shrink-0 items-center px-0.5 transition-opacity hover:opacity-85"
+              aria-label="Rubys.pk home"
             >
               <Image
                 src="/images/logo.webp"
-                alt="Ruby's.pk — Women's Lifestyle Boutique"
-                width={160}
-                height={82}
+                alt="Rubys.pk Official Logo"
+                width={156}
+                height={45}
                 priority
-                className="h-10 w-auto object-contain sm:h-12"
+                className="h-9 w-auto object-contain sm:h-12"
               />
             </Link>
 
@@ -101,7 +102,8 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
               />
             </div>
 
-            <div className="flex items-center gap-0.5 sm:gap-1">
+            <div className="flex items-center gap-0.5 sm:gap-1.5">
+              <InstallAppButton />
               <Link
                 href={user ? '/account' : '/account/login'}
                 className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-ink/80 transition hover:bg-ivory hover:text-ruby-700 sm:flex"
@@ -163,7 +165,7 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
         onMouseLeave={scheduleClose}
       >
         <nav aria-label="Main navigation" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="hide-scrollbar flex h-11 items-center justify-center gap-6 overflow-x-auto whitespace-nowrap">
+          <div className="hide-scrollbar flex h-11 items-center justify-start gap-4 overflow-x-auto whitespace-nowrap lg:gap-5">
             <Link
               href="/"
               onMouseEnter={() => setOpenMenu(null)}
@@ -219,7 +221,7 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
               onMouseEnter={() => setOpenMenu(null)}
               className={cn(
                 'shrink-0 border-b-2 py-3 text-[12px] font-bold uppercase tracking-[0.12em] transition',
-                pathname === '/sale' ? 'border-ruby-500 text-ruby-700' : 'border-transparent text-[#8A3A47] hover:border-ruby-300'
+                pathname === '/sale' ? 'border-ruby-500 text-ruby-700' : 'border-transparent text-ruby-700 hover:border-ruby-300'
               )}
             >
               Sale
@@ -245,7 +247,7 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
             className="absolute left-0 right-0 top-full z-50 border-b border-line bg-white shadow-lift"
             onMouseEnter={cancelClose}
           >
-            <div className="mx-auto grid max-w-7xl gap-6 px-6 py-7 lg:grid-cols-[260px_1fr] lg:px-8">
+            <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-7 lg:grid-cols-[260px_1fr] lg:px-8">
               <div className="flex flex-col justify-between rounded-3xl bg-gradient-to-br from-ivory to-blush/70 p-6">
                 <div>
                   <span className="text-4xl" aria-hidden="true">
@@ -330,7 +332,7 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
             <Link
               href="/sale"
               onClick={() => setIsMenuOpen(false)}
-              className="block rounded-xl px-3 py-2.5 text-sm font-bold text-[#8A3A47] hover:bg-ivory"
+              className="block rounded-xl px-3 py-2.5 text-sm font-bold text-ruby-700 hover:bg-ivory"
             >
               Sale
             </Link>

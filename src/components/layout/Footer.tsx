@@ -60,17 +60,17 @@ export default function Footer({ categories = [], paymentLabels = [] }: FooterPr
   ];
 
   return (
-    <footer className="bg-[#292526] text-ivory/80">
+    <footer className="bg-[#222222] text-ivory/80">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <Link href="/" className="inline-flex items-center transition-opacity hover:opacity-90" aria-label="Ruby's.pk home">
+            <Link href="/" className="inline-flex items-center transition-opacity hover:opacity-90" aria-label="Rubys.pk home">
               <Image
                 src="/images/logo-dark.webp"
-                alt="Ruby's.pk — Women's Fashion & Boutique"
-                width={160}
-                height={82}
-                className="h-11 w-auto object-contain"
+                alt="Rubys.pk Official Logo"
+                width={156}
+                height={45}
+                className="h-10 w-auto object-contain"
               />
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-ivory/70">

@@ -13,12 +13,12 @@ export default function HeroBanner({ products }: HeroBannerProps) {
   const secondary = products.slice(1, 3);
 
   return (
-    <section className="relative overflow-hidden border-b border-line bg-[#FFF9F5]">
+    <section className="relative overflow-hidden border-b border-line bg-ivory">
       <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-blush/70 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 left-1/4 h-80 w-80 rounded-full bg-blush/50 blur-3xl" />
 
-      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 lg:px-8 lg:py-20">
-        <div className="animation-fade-up">
+      <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-16 lg:px-8 lg:py-20">
+        <div className="animation-fade-up min-w-0">
           <p className="eyebrow">Women&apos;s lifestyle boutique · Peshawar, Pakistan</p>
           <h1 className="mt-4 max-w-xl font-editorial text-4xl font-semibold leading-[1.1] tracking-tight text-ink sm:text-5xl lg:text-[3.6rem]">
             Discover Your Everyday <span className="italic text-rose">Elegance</span>
@@ -55,7 +55,7 @@ export default function HeroBanner({ products }: HeroBannerProps) {
         </div>
 
         {main && (
-          <div className="animation-fade-up relative mx-auto w-full max-w-md lg:max-w-none" style={{ animationDelay: '120ms' }}>
+          <div className="animation-fade-up relative mx-auto min-w-0 w-full max-w-md lg:max-w-none" style={{ animationDelay: '120ms' }}>
             <div className="relative rounded-[2rem] border border-line bg-white p-3 shadow-lift">
               <Link href={`/product/${main.slug}`} className="group block overflow-hidden rounded-[1.5rem]">
                 <ProductArtwork

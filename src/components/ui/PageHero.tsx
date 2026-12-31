@@ -10,7 +10,7 @@ interface PageHeroProps {
 
 export default function PageHero({ eyebrow, title, description, children, className }: PageHeroProps) {
   return (
-    <section className={cn('relative overflow-hidden border-b border-line bg-[#FFF9F5]', className)}>
+    <section className={cn('relative overflow-hidden border-b border-line bg-ivory', className)}>
       <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-blush/70 blur-3xl" />
       <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}

@@ -139,9 +139,9 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   return (
     <div className="min-h-screen bg-ivory">
       {/* Section A: Editorial hero banner */}
-      <section className="relative overflow-hidden border-b border-line bg-gradient-to-br from-ivory via-[#F6ECE9] to-blush/50">
+      <section className="relative overflow-hidden border-b border-line bg-gradient-to-br from-ivory via-white to-blush/60">
         <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-blush/50 blur-3xl" />
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:px-8">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:px-8">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-rose">
               Ruby's.pk · Women's Lifestyle Boutique
@@ -379,7 +379,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       </div>
 
       {/* Section G: Promotional banner */}
-      <section className="relative overflow-hidden border-y border-line bg-gradient-to-r from-[#7E4C56] via-[#9E5F6C] to-[#8A6A38]">
+      <section className="relative overflow-hidden border-y border-line bg-gradient-to-r from-[#850008] via-[#B8000B] to-[#E50914]">
         <div className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
         <div className="relative mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center lg:px-8">
           <div>

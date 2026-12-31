@@ -49,7 +49,7 @@ export default function AboutUsPage() {
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
         <Breadcrumbs items={[{ label: 'About us' }]} />
 
-        <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="prose-ruby">
             <h2>Why we exist</h2>
             <p>

@@ -172,8 +172,8 @@ export default function CheckoutForm({ user, methods }: CheckoutFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      <div className="space-y-5">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="min-w-0 space-y-5">
         <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2">
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ruby-600 text-[11px] font-bold text-white">1</span>
@@ -331,7 +331,7 @@ export default function CheckoutForm({ user, methods }: CheckoutFormProps) {
         )}
       </div>
 
-      <aside className="lg:sticky lg:top-32 lg:h-fit">
+      <aside className="min-w-0 lg:sticky lg:top-32 lg:h-fit">
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <h2 className="text-base font-bold text-charcoal-900">Your order</h2>
           <p className="mt-1 text-[11px] text-charcoal-400">{itemCount} item{itemCount === 1 ? '' : 's'}</p>

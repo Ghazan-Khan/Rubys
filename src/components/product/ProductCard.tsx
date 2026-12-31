@@ -27,7 +27,7 @@ export default function ProductCard({ product, className }: ProductCardProps) {
         className
       )}
     >
-      <div className="relative overflow-hidden bg-[#FFF9F5]">
+      <div className="relative overflow-hidden bg-ivory">
         <Link href={`/product/${product.slug}`} aria-label={product.name} className="block overflow-hidden">
           <ProductArtwork
             emoji={product.emoji}

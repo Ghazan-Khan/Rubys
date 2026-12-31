@@ -151,7 +151,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema).replace(/</g, '\\u003c') }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }} />
 
-      <div className="border-b border-line bg-gradient-to-br from-ivory via-blush/40 to-[#F1E3C9]">
+      <div className="border-b border-line bg-gradient-to-br from-ivory via-blush/40 to-blush">
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
           <Breadcrumbs items={[{ label: 'Buying guides', href: '/blog' }, { label: truncate(post.title, 40) }]} />
           {post.category ? (
@@ -175,7 +175,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
       </div>
 
       <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mb-8 flex h-48 items-center justify-center rounded-3xl border border-line bg-gradient-to-br from-ivory via-blush/60 to-[#F1E3C9] text-8xl" aria-hidden="true">
+        <div className="mb-8 flex h-48 items-center justify-center rounded-3xl border border-line bg-gradient-to-br from-ivory via-blush/60 to-blush text-8xl" aria-hidden="true">
           {post.emoji || '📝'}
         </div>
 
@@ -200,7 +200,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
           </div>
         </section>
 
-        <div className="mt-8 rounded-3xl bg-[#292526] p-6 text-white">
+        <div className="mt-8 rounded-3xl bg-ink p-6 text-white">
           <h2 className="font-editorial text-xl font-semibold">Ready to shop?</h2>
           <p className="mt-1.5 text-sm text-ivory/75">
             Browse everyday essentials for women with nationwide delivery and Cash on Delivery where available.

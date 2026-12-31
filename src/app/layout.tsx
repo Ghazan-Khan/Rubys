@@ -14,6 +14,7 @@ import { getAvailablePaymentMethods } from '@/lib/payments';
 import Analytics from '@/components/analytics/Analytics';
 import ConsentBanner from '@/components/analytics/ConsentBanner';
 import CartReminder from '@/components/cart/CartReminder';
+import PwaRegister from '@/components/pwa/PwaRegister';
 import { SITE } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
@@ -43,7 +44,7 @@ const urdu = Noto_Nastaliq_Urdu({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#FFF9F5',
+  themeColor: '#FFFFFF',
 };
 
 export const metadata: Metadata = {
@@ -186,6 +187,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en" className={`${sans.variable} ${editorial.variable} ${urdu.variable}`}>
       <body className="min-h-screen bg-ivory font-sans text-ink antialiased">
+        <PwaRegister />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLd(organizationSchema) }}

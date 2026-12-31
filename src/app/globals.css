@@ -3,24 +3,35 @@
 @tailwind utilities;
 
 :root {
-  /* Ruby's brand palette */
-  --ivory: #FFF9F5;
-  --blush: #F4E4E5;
-  --rose: #C98591;
-  --rose-deep: #A25E6A;
-  --gold: #B99A62;
-  --gold-deep: #8A6A38;
-  --ink: #292526;
-  --muted: #777171;
-  --line: #EDE2DD;
+  /* Rubys.pk global brand colour system (also mirrored in tailwind.config.ts) */
+  --brand-red: #E50914;
+  --brand-red-deep: #B8000B;
+  --brand-red-dark: #850008;
+  --brand-white: #FFFFFF;
+  --brand-bg-soft: #FFF8F8;
+  --brand-gray-light: #F5F5F5;
+  --brand-text: #222222;
+  --brand-text-secondary: #666666;
+  --brand-border: #EAEAEA;
+
+  /* Semantic aliases used by Tailwind utility classes and CSS */
+  --ivory: #FFF8F8;
+  --blush: #FDECEC;
+  --rose: #B8000B;
+  --rose-deep: #B8000B;
+  --gold: #B8000B;
+  --gold-deep: #850008;
+  --ink: #222222;
+  --muted: #666666;
+  --line: #EAEAEA;
 
   /* Legacy aliases kept so older references stay consistent */
-  --ruby-primary: #C98591;
-  --ruby-secondary: #9E5F6C;
-  --ruby-bg: #FFF9F5;
-  --ruby-text: #292526;
-  --ruby-border: #EDE2DD;
-  --charcoal: #292526;
+  --ruby-primary: #E50914;
+  --ruby-secondary: #B8000B;
+  --ruby-bg: #FFF8F8;
+  --ruby-text: #222222;
+  --ruby-border: #EAEAEA;
+  --charcoal: #222222;
 }
 
 .font-editorial {

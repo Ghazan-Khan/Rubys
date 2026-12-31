@@ -86,7 +86,7 @@ export default function ProductGallery({
           <>
             <div
               className={cn(
-                'relative aspect-square w-full overflow-hidden bg-[#FFF9F5]',
+                'relative aspect-square w-full overflow-hidden bg-ivory',
                 zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
               )}
               onClick={() => setZoomed((value) => !value)}
@@ -172,7 +172,7 @@ export default function ProductGallery({
               aria-label={`Show image ${index + 1} of ${usable.length}`}
               onClick={() => setActive(index)}
               className={cn(
-                'relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-[#FFF9F5] transition sm:h-20 sm:w-20',
+                'relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-ivory transition sm:h-20 sm:w-20',
                 index === active
                   ? 'border-rose ring-2 ring-blush'
                   : 'border-line hover:border-ruby-300'

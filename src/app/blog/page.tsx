@@ -143,7 +143,7 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
                 href={`/blog/${post.slug}`}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-soft transition hover:-translate-y-1 hover:shadow-lg"
               >
-                <div className="flex h-40 items-center justify-center bg-gradient-to-br from-ivory via-blush/50 to-[#F1E3C9] text-6xl" aria-hidden="true">
+                <div className="flex h-40 items-center justify-center bg-gradient-to-br from-ivory via-blush/50 to-blush text-6xl" aria-hidden="true">
                   {post.emoji || '📝'}
                 </div>
                 <div className="flex flex-1 flex-col p-5">
@@ -171,7 +171,7 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
           </div>
         )}
 
-        <div className="mt-10 rounded-3xl bg-[#292526] p-7 text-center text-white">
+        <div className="mt-10 rounded-3xl bg-ink p-7 text-center text-white">
           <h2 className="font-editorial text-2xl font-semibold">Shop with confidence</h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-ivory/75">
             Every product on Ruby&apos;s.pk is quality checked before dispatch, with Cash on Delivery available where supported across Pakistan.
