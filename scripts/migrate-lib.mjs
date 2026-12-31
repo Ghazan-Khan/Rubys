@@ -205,4 +205,22 @@ export function runMigrations(db, { log = () => {} } = {}) {
       throw error;
     }
   }
+
+  // Markaz cosmetics catalog (Dec 2026): mehndi, nails, personal care and
+  // makeup bundles under Beauty & Personal Care. Runs once; later admin edits
+  // are kept.
+  const markazFile = 'markaz-cosmetics-2026-12-31.sql';
+  const markazPath = path.join(root, 'database', markazFile);
+  if (fs.existsSync(markazPath) && !isImportApplied(db, markazFile)) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(fs.readFileSync(markazPath, 'utf8'));
+      db.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run(markazFile);
+      db.exec('COMMIT;');
+      log(`Applied ${markazFile}`);
+    } catch (error) {
+      db.exec('ROLLBACK;');
+      throw error;
+    }
+  }
 }

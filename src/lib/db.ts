@@ -376,6 +376,25 @@ function applyMigrations(database: DatabaseSync) {
       throw error;
     }
   }
+
+  // Markaz cosmetics catalog (Dec 2026): mehndi, nails, personal care and
+  // makeup bundles under Beauty & Personal Care. Ledger-gated so later admin
+  // edits are kept.
+  const markazFile = 'markaz-cosmetics-2026-12-31.sql';
+  if (
+    fs.existsSync(path.join(projectRoot, 'database', markazFile)) &&
+    !appliedStatement.get(markazFile)
+  ) {
+    database.exec('BEGIN IMMEDIATE;');
+    try {
+      runSqlFile(database, projectRoot, `database/${markazFile}`);
+      markApplied(markazFile);
+      database.exec('COMMIT;');
+    } catch (error) {
+      database.exec('ROLLBACK;');
+      throw error;
+    }
+  }
 }
 
 function initializeDatabase(database: DatabaseSync) {
