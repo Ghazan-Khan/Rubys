@@ -229,6 +229,23 @@ export function runMigrations(db, { log = () => {} } = {}) {
     }
   }
 
+  // Markaz catalog import (Jan 2027): new cosmetics and stitched suit products
+  // filed under existing matching categories. Runs once; later admin edits win.
+  const markazJanFile = 'markaz-cosmetics-2027-01-01.sql';
+  const markazJanPath = path.join(root, 'database', markazJanFile);
+  if (fs.existsSync(markazJanPath) && !isImportApplied(db, markazJanFile)) {
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      db.exec(fs.readFileSync(markazJanPath, 'utf8'));
+      db.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run(markazJanFile);
+      db.exec('COMMIT;');
+      log(`Applied ${markazJanFile}`);
+    } catch (error) {
+      db.exec('ROLLBACK;');
+      throw error;
+    }
+  }
+
   // Category and blog picture thumbnails (Dec 2026): fill empty image_url /
   // featured_image values with local WebP pictures. Runs once; admin images win.
   for (const thumbsFile of ['2026-12-31-category-thumbnails.sql', '2026-12-31-blog-images.sql']) {
