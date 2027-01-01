@@ -28,8 +28,10 @@ function hrefFor(category: Category): string {
   return category.path ?? `/${category.slug}`;
 }
 
-/** Both header bars use the exact brand red (#E50914). */
+/** Top announcement bar uses brand red (#E50914). */
 const BRAND_RED = 'bg-[#E50914]';
+/** Lowest header bar (category navigation) uses purple. */
+const BRAND_PURPLE = 'bg-[#6D28D9]';
 
 export default function Header({ categories, user }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -163,9 +165,9 @@ export default function Header({ categories, user }: HeaderProps) {
         </div>
       </div>
 
-      {/* Desktop navigation with hover / keyboard / touch mega menu — brand red */}
+      {/* Desktop navigation with hover / keyboard / touch mega menu — purple */}
       <div
-        className={cn('relative hidden border-t border-white/20 md:block', BRAND_RED)}
+        className={cn('relative hidden border-t border-white/20 md:block', BRAND_PURPLE)}
         onMouseEnter={cancelClose}
         onMouseLeave={scheduleClose}
       >
@@ -316,7 +318,7 @@ export default function Header({ categories, user }: HeaderProps) {
           id="mobile-navigation"
           className="max-h-[80vh] overflow-y-auto border-t border-white/20 bg-white text-ink shadow-lift md:hidden"
         >
-          <div className="flex items-center justify-between bg-[#E50914] px-4 py-3 text-white">
+          <div className="flex items-center justify-between bg-[#6D28D9] px-4 py-3 text-white">
             <span className="text-sm font-bold uppercase tracking-[0.14em]">Menu</span>
             <button
               type="button"

@@ -44,6 +44,7 @@ export default function Home() {
   const settings = getSiteSettings();
   const featured = getHomeFeaturedProducts();
   const newArrivals = getHomeNewArrivals();
+  const topBanner = getActiveBanner('home-top');
   const secondBanner = getActiveBanner('home-second');
   const posts = getBlogPosts(3);
   const tree = getCategoryTree();
@@ -60,7 +61,10 @@ export default function Home() {
 
   return (
     <>
-      {/* Featured products come first, directly under the header. */}
+      {/* Top promo banner sits right under the header. */}
+      {topBanner && <SlimPromoBanner banner={topBanner} priority />}
+
+      {/* Featured products come first, directly under the banner. */}
       <ProductGrid
         eyebrow="Handpicked for you"
         title="Featured products"
