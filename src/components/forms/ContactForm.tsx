@@ -53,7 +53,7 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+    <form onSubmit={handleSubmit} data-clarity-mask="true" className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
       <h2 className="text-lg font-bold text-charcoal-900">Send us a message</h2>
       <p className="mt-1 text-xs text-charcoal-500">Fill in the form and our team will reply within one business day.</p>
 

@@ -1,7 +1,7 @@
 // Builds the storefront logo and PWA icon files from the owner's uploaded logo.
 // Usage: node scripts/build-logo-assets.mjs <source-image>
 import sharp from 'sharp';
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const src = process.argv[2] || '.cloud-attachments/ce363c7b4c20a3b783c7d5cab7518792bed92e442cac7678abb7e6a5d0afd56a.jpg';
@@ -71,7 +71,7 @@ await sharp(logoPng)
   .toFile(path.join(OUT, 'logo.png'));
 
 // 3. Icons: the full logo, centred and uncropped, on a white square.
-async function icon(size, file, bgWhite = true) {
+async function iconBuffer(size) {
   const margin = Math.round(size * 0.08);
   const maxW = size - margin * 2;
   const maxH = size - margin * 2;
@@ -79,19 +79,54 @@ async function icon(size, file, bgWhite = true) {
   const rw = Math.round(lw * scale);
   const rh = Math.round(lh * scale);
   const inner = await sharp(logoPng).resize(rw, rh, { fit: 'inside', withoutEnlargement: false }).png().toBuffer();
-  await sharp({
-    create: { width: size, height: size, channels: 4, background: bgWhite ? '#FFFFFF' : { r: 0, g: 0, b: 0, alpha: 0 } },
+  return sharp({
+    create: { width: size, height: size, channels: 4, background: '#FFFFFF' },
   })
     .composite([{ input: inner, gravity: 'centre' }])
     .flatten({ background: '#FFFFFF' })
     .png()
-    .toFile(path.join(PUBLIC, file));
+    .toBuffer();
+}
+
+async function icon(size, file) {
+  await sharp(await iconBuffer(size)).toFile(path.join(PUBLIC, file));
 }
 
 await icon(192, 'icon-192.png');
 await icon(512, 'icon-512.png');
 await icon(180, 'apple-touch-icon.png');
 await icon(32, 'favicon-32.png');
+await icon(32, 'favicon-32x32.png');
+await icon(16, 'favicon-16x16.png');
+
+// favicon.ico holds 16x16 and 32x32 PNG images (supported by all modern browsers).
+function icoFromPngs(entries) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(entries.length, 4);
+  const dir = Buffer.alloc(16 * entries.length);
+  let offset = header.length + dir.length;
+  entries.forEach((e, i) => {
+    const at = i * 16;
+    dir.writeUInt8(e.size >= 256 ? 0 : e.size, at);
+    dir.writeUInt8(e.size >= 256 ? 0 : e.size, at + 1);
+    dir.writeUInt8(0, at + 2);
+    dir.writeUInt8(0, at + 3);
+    dir.writeUInt16LE(1, at + 4);
+    dir.writeUInt16LE(32, at + 6);
+    dir.writeUInt32LE(e.data.length, at + 8);
+    dir.writeUInt32LE(offset, at + 12);
+    offset += e.data.length;
+  });
+  return Buffer.concat([header, dir, ...entries.map((e) => e.data)]);
+}
+const ico16 = await iconBuffer(16);
+const ico32 = await iconBuffer(32);
+writeFileSync(path.join(PUBLIC, 'favicon.ico'), icoFromPngs([
+  { size: 16, data: ico16 },
+  { size: 32, data: ico32 },
+]));
 
 // Next.js file-convention icons in src/app.
 await icon(512, '../src/app/icon.png');

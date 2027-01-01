@@ -228,4 +228,22 @@ export function runMigrations(db, { log = () => {} } = {}) {
       throw error;
     }
   }
+
+  // Category and blog picture thumbnails (Dec 2026): fill empty image_url /
+  // featured_image values with local WebP pictures. Runs once; admin images win.
+  for (const thumbsFile of ['2026-12-31-category-thumbnails.sql', '2026-12-31-blog-images.sql']) {
+    const thumbsPath = path.join(root, 'database', thumbsFile);
+    if (fs.existsSync(thumbsPath) && !isImportApplied(db, thumbsFile)) {
+      db.exec('BEGIN IMMEDIATE;');
+      try {
+        db.exec(fs.readFileSync(thumbsPath, 'utf8'));
+        db.prepare('INSERT OR IGNORE INTO applied_imports (name) VALUES (?)').run(thumbsFile);
+        db.exec('COMMIT;');
+        log(`Applied ${thumbsFile}`);
+      } catch (error) {
+        db.exec('ROLLBACK;');
+        throw error;
+      }
+    }
+  }
 }

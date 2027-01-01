@@ -87,7 +87,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       siteName: SITE.name,
       publishedTime: isoDate(post.publishedAt || post.createdAt),
       modifiedTime: isoDate(post.updatedAt || post.publishedAt || post.createdAt),
-      images: [{ url: `${SITE.url}/images/logo-original.jpg`, width: 1600, height: 882, alt: "Ruby's.pk" }],
+      images: [
+        {
+          url: post.featuredImage ? `${SITE.url}${post.featuredImage.startsWith('/') ? post.featuredImage : `/${post.featuredImage}`}` : `${SITE.url}/images/logo-original.jpg`,
+          width: 1200,
+          height: 675,
+          alt: post.title,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
@@ -121,7 +128,11 @@ export default async function BlogPostPage({ params }: { params: Params }) {
     '@type': 'Article',
     headline: post.title,
     description,
-    image: [`${SITE.url}/images/logo-original.jpg`],
+    image: [
+      post.featuredImage
+        ? `${SITE.url}${post.featuredImage.startsWith('/') ? post.featuredImage : `/${post.featuredImage}`}`
+        : `${SITE.url}/images/logo-original.jpg`,
+    ],
     author: { '@type': 'Organization', name: post.authorName || "Ruby's.pk", url: SITE.url },
     publisher: {
       '@type': 'Organization',
@@ -175,9 +186,22 @@ export default async function BlogPostPage({ params }: { params: Params }) {
       </div>
 
       <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mb-8 flex h-48 items-center justify-center rounded-3xl border border-line bg-gradient-to-br from-ivory via-blush/60 to-blush text-8xl" aria-hidden="true">
-          {post.emoji || '📝'}
-        </div>
+        {post.featuredImage ? (
+          <div className="relative mb-8 aspect-video w-full overflow-hidden rounded-3xl border border-line bg-blush/50">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={post.featuredImage}
+              alt={`${post.title} — Ruby's.pk buying guide`}
+              width={1200}
+              height={675}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          </div>
+        ) : (
+          <div className="mb-8 flex h-48 items-center justify-center rounded-3xl border border-line bg-gradient-to-br from-ivory via-blush/60 to-blush text-8xl" aria-hidden="true">
+            {post.emoji || '📝'}
+          </div>
+        )}
 
         <ArticleContent content={post.content} />
 
@@ -231,13 +255,30 @@ export default async function BlogPostPage({ params }: { params: Params }) {
                 <Link
                   key={item.id}
                   href={`/blog/${item.slug}`}
-                  className="group rounded-3xl border border-line bg-white p-5 shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift"
+                  className="group overflow-hidden rounded-3xl border border-line bg-white shadow-soft transition hover:-translate-y-0.5 hover:shadow-lift"
                 >
-                  <p className="text-3xl" aria-hidden="true">{item.emoji || '📝'}</p>
-                  <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-ruby-700">{item.category || 'Buying guide'}</p>
+                  <div className="relative aspect-video w-full overflow-hidden bg-blush/50">
+                    {item.featuredImage ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.featuredImage}
+                        alt={`${item.title} — Ruby's.pk buying guide`}
+                        width={1200}
+                        height={675}
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <p className="flex h-full items-center justify-center text-3xl" aria-hidden="true">{item.emoji || '📝'}</p>
+                    )}
+                  </div>
+                  <div className="p-5">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-ruby-700">{item.category || 'Buying guide'}</p>
                   <h3 className="mt-1 font-editorial text-base font-semibold leading-snug text-ink group-hover:text-ruby-700">
                     {item.title}
                   </h3>
+                  </div>
                 </Link>
               ))}
             </div>

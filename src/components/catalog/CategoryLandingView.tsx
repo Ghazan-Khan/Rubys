@@ -3,6 +3,8 @@ import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import ProductResults from '@/components/product/ProductResults';
 import ProductCard from '@/components/product/ProductCard';
 import type { AttributeFacet, BrandFacet, CategoryFaq, CategoryTree } from '@/lib/catalog';
+import { getCategoryImages } from '@/lib/catalog';
+import CategoryArtwork from '@/components/catalog/CategoryArtwork';
 import type { Category, Product } from '@/types';
 import { SITE } from '@/lib/constants';
 
@@ -40,6 +42,7 @@ export default function CategoryLandingView({
   newArrivals,
 }: CategoryLandingViewProps) {
   const isMain = !category.parentId;
+  const categoryImages = getCategoryImages();
   const parent = category.parentId ? tree.byId.get(category.parentId) : undefined;
   const subcategories = isMain ? tree.children.get(category.id) ?? [] : [];
   const siblings = parent ? tree.children.get(parent.id) ?? [] : [];
@@ -101,9 +104,9 @@ export default function CategoryLandingView({
           </div>
 
           <div className="relative mx-auto flex w-full max-w-sm items-center justify-center rounded-3xl border border-line/80 bg-white/70 p-8 shadow-sm backdrop-blur">
-            {category.bannerImageUrl ? (
+            {(category.bannerImageUrl || category.imageUrl) ? (
               <img
-                src={category.bannerImageUrl}
+                src={(category.bannerImageUrl || category.imageUrl) as string}
                 alt={category.name}
                 className="aspect-[4/3] w-full rounded-2xl object-cover"
               />
@@ -147,10 +150,13 @@ export default function CategoryLandingView({
                   className="group flex flex-col justify-between rounded-2xl border border-line bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-rose/60 hover:shadow-lg"
                 >
                   <div>
-                    <span className="text-3xl" aria-hidden="true">
-                      {sub.emoji ?? '✦'}
-                    </span>
-                    <h3 className="mt-3 font-editorial text-lg font-semibold text-ink group-hover:text-rose">
+                    <CategoryArtwork
+                      image={categoryImages.get(sub.id)}
+                      emoji={sub.emoji}
+                      name={sub.name}
+                      className="mb-4 aspect-[4/3] w-full rounded-xl"
+                    />
+                    <h3 className="font-editorial text-lg font-semibold text-ink group-hover:text-rose">
                       {sub.name}
                     </h3>
                     <p className="mt-1.5 text-xs leading-5 text-muted">{sub.shortDescription}</p>
@@ -275,7 +281,12 @@ export default function CategoryLandingView({
                 href={tree.paths.get(item.id) ?? `/${item.slug}`}
                 className="flex items-center gap-3 rounded-xl border border-line bg-ivory p-3.5 transition hover:border-rose hover:bg-blush/20"
               >
-                <span className="text-2xl" aria-hidden="true">{item.emoji ?? '✦'}</span>
+                <CategoryArtwork
+                  image={categoryImages.get(item.id)}
+                  emoji={item.emoji}
+                  name={item.name}
+                  className="h-12 w-12 shrink-0 rounded-lg"
+                />
                 <div>
                   <p className="text-sm font-semibold text-ink">{item.name}</p>
                   <p className="text-[11px] text-muted">{item.productCount ?? 0} products</p>

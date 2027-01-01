@@ -558,6 +558,7 @@ function mapBlogPost(row: Row): BlogPost {
     excerpt: (row.excerpt as string) ?? null,
     content: String(row.content),
     emoji: (row.emoji as string) ?? null,
+    featuredImage: (row.featured_image as string) ?? null,
     authorName: (row.author_name as string) ?? null,
     category: (row.category as string) ?? null,
     status: String(row.status),

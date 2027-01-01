@@ -69,7 +69,7 @@ export default async function OrderConfirmationPage({ params }: { params: Params
         paymentMethod={order.paymentMethod}
         items={purchaseItems}
       />
-      <section className="border-b border-gray-100 bg-gradient-to-br from-emerald-50 via-white to-ruby-50">
+      <section data-clarity-mask="true" className="border-b border-gray-100 bg-gradient-to-br from-emerald-50 via-white to-ruby-50">
         <div className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 lg:px-8">
           <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
             <CheckCircleIcon className="h-9 w-9 text-emerald-600" />

@@ -36,7 +36,7 @@ export default function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} data-clarity-mask="true" className="space-y-4">
       <p className="text-sm leading-6 text-muted">
         Enter the email address linked to your Ruby&apos;s.pk account. We will email you a link to choose a new
         password. The link works once and expires in 60 minutes.

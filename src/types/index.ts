@@ -149,6 +149,7 @@ export interface BlogPost {
   excerpt: string | null;
   content: string;
   emoji: string | null;
+  featuredImage?: string | null;
   authorName: string | null;
   category: string | null;
   status: string;

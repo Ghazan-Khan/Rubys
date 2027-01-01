@@ -45,7 +45,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} data-clarity-mask="true" className="space-y-4">
       <div>
         <label htmlFor="reset-password" className="label-field">New password</label>
         <div className="relative">

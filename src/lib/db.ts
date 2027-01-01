@@ -400,6 +400,24 @@ function applyMigrations(database: DatabaseSync) {
       throw error;
     }
   }
+  // Category thumbnail pictures (Dec 2026): local WebP images built from real
+  // product photos. Ledger-gated so later admin image changes win.
+  for (const thumbsFile of ['2026-12-31-category-thumbnails.sql', '2026-12-31-blog-images.sql']) {
+    if (
+      fs.existsSync(path.join(projectRoot, 'database', thumbsFile)) &&
+      !appliedStatement.get(thumbsFile)
+    ) {
+      database.exec('BEGIN IMMEDIATE;');
+      try {
+        runSqlFile(database, projectRoot, `database/${thumbsFile}`);
+        markApplied(thumbsFile);
+        database.exec('COMMIT;');
+      } catch (error) {
+        database.exec('ROLLBACK;');
+        throw error;
+      }
+    }
+  }
 }
 
 function initializeDatabase(database: DatabaseSync) {

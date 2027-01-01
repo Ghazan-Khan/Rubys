@@ -143,7 +143,7 @@ export default function AddressBook({ initialAddresses, defaultName, defaultPhon
       )}
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3 border-t border-gray-100 pt-4">
+        <form onSubmit={handleSubmit} data-clarity-mask="true" className="mt-4 space-y-3 border-t border-gray-100 pt-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="address-full-name" className="label-field">Full name</label>

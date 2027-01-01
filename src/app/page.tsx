@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import HeroBanner from '@/components/home/HeroBanner';
 import TrustIndicators from '@/components/home/TrustIndicators';
 import FeaturedCategories from '@/components/home/FeaturedCategories';
 import ProductGrid from '@/components/home/ProductGrid';
@@ -45,7 +44,6 @@ export default function Home() {
   const settings = getSiteSettings();
   const featured = getHomeFeaturedProducts();
   const newArrivals = getHomeNewArrivals();
-  const topBanner = getActiveBanner('home-top');
   const secondBanner = getActiveBanner('home-second');
   const posts = getBlogPosts(3);
   const tree = getCategoryTree();
@@ -53,7 +51,7 @@ export default function Home() {
   const saleProducts = getProducts({ onSale: true, limit: 4, sort: 'newest' });
   const reviews = getRecentReviews(3);
 
-  // Bestsellers need enough real order history; otherwise show a neutral featured grid.
+  // Bestsellers need enough real order history; otherwise skip that section.
   const showBestsellers = bestSellers.length >= 4;
   const trending = [...tree.byId.values()]
     .filter((category) => category.parentId && (category.productCount ?? 0) > 0)
@@ -62,24 +60,24 @@ export default function Home() {
 
   return (
     <>
-      {topBanner && <SlimPromoBanner banner={topBanner} priority />}
-      <HeroBanner products={(showBestsellers ? bestSellers : featured).slice(0, 3)} />
+      {/* Featured products come first, directly under the header. */}
+      <ProductGrid
+        eyebrow="Handpicked for you"
+        title="Featured products"
+        subtitle="A considered edit of pieces our team loves right now."
+        products={featured.slice(0, 8)}
+        href="/shop?sort=featured"
+      />
+
+      {/* Category pictures sit right after Featured products. */}
       <FeaturedCategories categories={categories} />
 
-      {showBestsellers ? (
+      {showBestsellers && (
         <ProductGrid
           eyebrow="Based on real orders"
           title="Bestsellers"
           subtitle="The products our customers order most, ranked from real order history."
           products={bestSellers}
-          href="/shop?sort=featured"
-        />
-      ) : (
-        <ProductGrid
-          eyebrow="Handpicked for you"
-          title="Featured products"
-          subtitle="A considered edit of pieces our team loves right now."
-          products={featured.slice(0, 8)}
           href="/shop?sort=featured"
         />
       )}

@@ -143,8 +143,23 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
                 href={`/blog/${post.slug}`}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-soft transition hover:-translate-y-1 hover:shadow-lg"
               >
-                <div className="flex h-40 items-center justify-center bg-gradient-to-br from-ivory via-blush/50 to-blush text-6xl" aria-hidden="true">
-                  {post.emoji || '📝'}
+                <div className="relative aspect-video w-full overflow-hidden bg-blush/50">
+                  {post.featuredImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={post.featuredImage}
+                      alt={`${post.title} — Ruby's.pk buying guide`}
+                      width={1200}
+                      height={675}
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center bg-gradient-to-br from-ivory via-blush/50 to-blush text-5xl" aria-hidden="true">
+                      {post.emoji || '📝'}
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-ruby-700">

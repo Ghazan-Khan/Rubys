@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
       eyebrow="Legal"
       title="Privacy policy"
       description="Your trust matters. This policy explains what information we collect, why we need it and the choices you have."
-      lastUpdated="30 December 2026"
+      lastUpdated="1 January 2027"
       sections={[
         {
           title: 'Information we collect',
@@ -40,7 +40,7 @@ export default function PrivacyPolicyPage() {
         {
           title: 'Sharing with third parties',
           paragraphs: [
-            'We share only what is necessary with courier partners, payment providers and service providers who help us run the store. If analytics is enabled and you accept it, Google Analytics processes usage data on our behalf. We do not sell your personal information. We may disclose information where required by law or to protect our legal rights.',
+            'We share only what is necessary with courier partners, payment providers and service providers who help us run the store. If you accept optional analytics, Microsoft Clarity and Google Analytics (when configured) process usage data on our behalf. Microsoft Clarity masks form fields and sensitive content. We do not sell your personal information. We may disclose information where required by law or to protect our legal rights.',
           ],
         },
         {

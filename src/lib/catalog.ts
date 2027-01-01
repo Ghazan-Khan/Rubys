@@ -418,7 +418,8 @@ export function getCategoryImages(): Map<string, { url: string; alt: string }> {
          LEFT JOIN product_images pi ON pi.id = (
            SELECT pi2.id FROM product_images pi2
            JOIN products p ON p.id = pi2.product_id
-           WHERE p.category_id = c.id AND p.is_active = 1 AND p.deleted_at IS NULL
+           WHERE (p.category_id = c.id OR p.category_id IN (SELECT id FROM categories WHERE parent_id = c.id))
+             AND p.is_active = 1 AND p.deleted_at IS NULL
            ORDER BY pi2.is_primary DESC, pi2.sort_order ASC, pi2.id ASC
            LIMIT 1
          )

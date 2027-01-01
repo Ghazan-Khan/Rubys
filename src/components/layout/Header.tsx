@@ -28,6 +28,9 @@ function hrefFor(category: Category): string {
   return category.path ?? `/${category.slug}`;
 }
 
+/** Both header bars use the exact brand red (#E50914). */
+const BRAND_RED = 'bg-[#E50914]';
+
 export default function Header({ categories, user }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -70,19 +73,21 @@ export default function Header({ categories, user }: HeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line/80 bg-ivory/95 backdrop-blur supports-[backdrop-filter]:bg-ivory/85">
-      <div className="border-b border-line/60 bg-blush/50">
-        <p className="mx-auto max-w-7xl truncate px-4 py-1.5 text-center text-[11px] font-medium tracking-wide text-ink/75 sm:py-2 sm:text-xs">
-Cash on Delivery where available · Nationwide delivery across Pakistan · Easy returns on eligible products
+    <header className={cn('sticky top-0 z-50 text-white shadow-sm', BRAND_RED)}>
+      {/* Upper announcement bar — brand red */}
+      <div className={cn('border-b border-white/15', BRAND_RED)}>
+        <p className="mx-auto max-w-7xl truncate px-4 py-1.5 text-center text-[11px] font-medium tracking-wide text-white sm:py-2 sm:text-xs">
+          Cash on Delivery where available · Nationwide delivery across Pakistan · Easy returns on eligible products
         </p>
       </div>
 
-      <div className="bg-white">
+      {/* Logo, search and actions — white middle bar */}
+      <div className="bg-white text-ink">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between gap-3 sm:h-[76px] sm:gap-6">
             <Link
               href="/"
-              className="flex shrink-0 items-center px-0.5 transition-opacity hover:opacity-85"
+              className="flex shrink-0 items-center rounded-xl bg-white px-2 py-1.5 transition-opacity hover:opacity-90"
               aria-label="Rubys.pk home"
             >
               <Image
@@ -91,7 +96,7 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
                 width={1648}
                 height={872}
                 priority
-                className="h-10 w-auto object-contain sm:h-14"
+                className="h-8 w-auto object-contain sm:h-10"
               />
             </Link>
 
@@ -106,7 +111,7 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
               <InstallAppButton />
               <Link
                 href={user ? '/account' : '/account/login'}
-                className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-ink/80 transition hover:bg-ivory hover:text-ruby-700 sm:flex"
+                className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-charcoal-800 transition hover:bg-ivory hover:text-ruby-700 sm:flex"
               >
                 <UserIcon className="h-5 w-5 stroke-[1.5]" />
                 <span className="text-xs font-medium">{user ? user.firstName : 'Account'}</span>
@@ -115,7 +120,7 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
               <Link
                 href="/wishlist"
                 aria-label="Wishlist"
-                className="relative rounded-full p-2.5 text-ink/80 transition hover:bg-ivory hover:text-ruby-700"
+                className="relative rounded-full p-2.5 text-charcoal-800 transition hover:bg-ivory hover:text-ruby-700"
               >
                 <HeartIcon className="h-5 w-5 stroke-[1.5]" />
                 {wishlistReady && wishlistCount > 0 && (
@@ -128,7 +133,7 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
               <Link
                 href="/cart"
                 aria-label="Shopping cart"
-                className="relative flex items-center gap-1.5 rounded-full p-2.5 text-ink/80 transition hover:bg-ivory hover:text-ruby-700"
+                className="relative flex items-center gap-1.5 rounded-full p-2.5 text-charcoal-800 transition hover:bg-ivory hover:text-ruby-700"
               >
                 <ShoppingCartIcon className="h-5 w-5 stroke-[1.5]" />
                 <span className="hidden text-xs font-medium sm:block">Cart</span>
@@ -141,7 +146,7 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
 
               <button
                 type="button"
-                className="rounded-full p-2.5 text-ink md:hidden"
+                className="rounded-full p-2.5 text-charcoal-800 transition hover:bg-ivory md:hidden"
                 onClick={() => setIsMenuOpen((open) => !open)}
                 aria-expanded={isMenuOpen}
                 aria-controls="mobile-navigation"
@@ -158,24 +163,14 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
         </div>
       </div>
 
-      {/* Desktop navigation with hover / keyboard / touch mega menu */}
+      {/* Desktop navigation with hover / keyboard / touch mega menu — brand red */}
       <div
-        className="relative hidden border-t border-line/60 bg-white md:block"
+        className={cn('relative hidden border-t border-white/20 md:block', BRAND_RED)}
         onMouseEnter={cancelClose}
         onMouseLeave={scheduleClose}
       >
         <nav aria-label="Main navigation" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="hide-scrollbar flex h-11 items-center justify-start gap-4 overflow-x-auto whitespace-nowrap lg:gap-5">
-            <Link
-              href="/"
-              onMouseEnter={() => setOpenMenu(null)}
-              className={cn(
-                'shrink-0 border-b-2 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] transition',
-                pathname === '/' ? 'border-ruby-500 text-ruby-700' : 'border-transparent text-ink/80 hover:border-ruby-300 hover:text-ruby-700'
-              )}
-            >
-              Home
-            </Link>
+          <div className="hide-scrollbar flex h-11 items-center justify-start gap-2.5 overflow-x-auto whitespace-nowrap lg:gap-3">
             {categories.map((category) => {
               const isOpen = openMenu === category.id;
               const isCurrent = pathname.startsWith(hrefFor(category));
@@ -193,10 +188,10 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
                   onFocus={() => setOpenMenu(category.id)}
                   onClick={() => setOpenMenu(isOpen ? null : category.id)}
                   className={cn(
-                    'inline-flex shrink-0 items-center gap-1 border-b-2 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ruby-500/40',
+                    'inline-flex shrink-0 items-center gap-1 border-b-2 py-3 text-[11px] font-semibold uppercase tracking-[0.05em] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
                     isOpen || isCurrent
-                      ? 'border-ruby-500 text-ruby-700'
-                      : 'border-transparent text-ink/80 hover:border-ruby-300 hover:text-ruby-700'
+                      ? 'border-white font-bold text-white'
+                      : 'border-transparent text-white/90 hover:border-white/70 hover:text-white'
                   )}
                 >
                   {category.name}
@@ -207,34 +202,14 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
               );
             })}
             <Link
-              href="/shop"
-              className={cn(
-                'shrink-0 border-b-2 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] transition',
-                pathname === '/shop' ? 'border-ruby-500 text-ruby-700' : 'border-transparent text-ink/80 hover:border-ruby-300 hover:text-ruby-700'
-              )}
-              onMouseEnter={() => setOpenMenu(null)}
-            >
-              Shop all
-            </Link>
-            <Link
               href="/sale"
               onMouseEnter={() => setOpenMenu(null)}
               className={cn(
-                'shrink-0 border-b-2 py-3 text-[12px] font-bold uppercase tracking-[0.12em] transition',
-                pathname === '/sale' ? 'border-ruby-500 text-ruby-700' : 'border-transparent text-ruby-700 hover:border-ruby-300'
+                'shrink-0 border-b-2 py-3 text-[11px] font-bold uppercase tracking-[0.05em] transition',
+                pathname === '/sale' ? 'border-white text-white' : 'border-transparent text-white hover:border-white/70'
               )}
             >
               Sale
-            </Link>
-            <Link
-              href="/contact-us"
-              onMouseEnter={() => setOpenMenu(null)}
-              className={cn(
-                'shrink-0 border-b-2 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] transition',
-                pathname === '/contact-us' ? 'border-ruby-500 text-ruby-700' : 'border-transparent text-ink/80 hover:border-ruby-300 hover:text-ruby-700'
-              )}
-            >
-              Contact Us
             </Link>
           </div>
         </nav>
@@ -244,15 +219,27 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
             id={`mega-${activeDepartment.id}`}
             role="region"
             aria-label={`${activeDepartment.name} menu`}
-            className="absolute left-0 right-0 top-full z-50 border-b border-line bg-white shadow-lift"
+            className="absolute left-0 right-0 top-full z-50 border-b border-line bg-white text-ink shadow-lift"
             onMouseEnter={cancelClose}
           >
             <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-7 lg:grid-cols-[260px_1fr] lg:px-8">
               <div className="flex flex-col justify-between rounded-3xl bg-gradient-to-br from-ivory to-blush/70 p-6">
                 <div>
-                  <span className="text-4xl" aria-hidden="true">
-                    {activeDepartment.emoji ?? '✦'}
-                  </span>
+                  {activeDepartment.imageUrl ? (
+                    <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={activeDepartment.imageUrl}
+                        alt={`${activeDepartment.name} collection at Ruby's.pk`}
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    </span>
+                  ) : (
+                    <span className="text-4xl" aria-hidden="true">
+                      {activeDepartment.emoji ?? '✦'}
+                    </span>
+                  )}
                   <h2 className="mt-3 font-editorial text-2xl font-semibold leading-tight text-ink">
                     {activeDepartment.name}
                   </h2>
@@ -279,7 +266,19 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
                       onClick={() => setOpenMenu(null)}
                       className="group flex items-start gap-3 rounded-2xl border border-transparent p-3 transition hover:border-line hover:bg-ivory"
                     >
-                      <span className="text-xl" aria-hidden="true">{sub.emoji ?? '✦'}</span>
+                      {sub.imageUrl ? (
+                        <span className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-blush/50">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={sub.imageUrl}
+                            alt={`${sub.name} collection at Ruby's.pk`}
+                            loading="lazy"
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        </span>
+                      ) : (
+                        <span className="text-xl" aria-hidden="true">{sub.emoji ?? '✦'}</span>
+                      )}
                       <span>
                         <span className="block text-sm font-semibold text-ink group-hover:text-ruby-700">
                           {sub.name}
@@ -301,6 +300,9 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
                   <Link href="/track-order" onClick={() => setOpenMenu(null)} className="hover:text-ruby-700">
                     Track your order
                   </Link>
+                  <Link href="/contact-us" onClick={() => setOpenMenu(null)} className="hover:text-ruby-700">
+                    Contact us
+                  </Link>
                 </div>
               </div>
             </div>
@@ -312,8 +314,19 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
       {isMenuOpen && (
         <div
           id="mobile-navigation"
-          className="max-h-[78vh] overflow-y-auto border-b border-line bg-white shadow-lift md:hidden"
+          className="max-h-[80vh] overflow-y-auto border-t border-white/20 bg-white text-ink shadow-lift md:hidden"
         >
+          <div className="flex items-center justify-between bg-[#E50914] px-4 py-3 text-white">
+            <span className="text-sm font-bold uppercase tracking-[0.14em]">Menu</span>
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen(false)}
+              aria-label="Close menu"
+              className="rounded-full p-1.5 text-white transition hover:bg-white/15"
+            >
+              <XMarkIcon className="h-5 w-5" strokeWidth={1.8} />
+            </button>
+          </div>
           <div className="space-y-1 px-4 py-3">
             <Link
               href="/"
@@ -347,9 +360,21 @@ Cash on Delivery where available · Nationwide delivery across Pakistan · Easy 
                     <Link
                       href={hrefFor(category)}
                       onClick={() => setIsMenuOpen(false)}
-                      className="flex-1 px-3 py-2.5 text-sm font-semibold text-ink hover:text-ruby-700"
+                      className="flex flex-1 items-center gap-2.5 px-3 py-2.5 text-sm font-semibold text-ink hover:text-ruby-700"
                     >
-                      <span className="mr-2" aria-hidden="true">{category.emoji}</span>
+                      {category.imageUrl ? (
+                        <span className="relative block h-8 w-8 shrink-0 overflow-hidden rounded-lg bg-blush/50">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={category.imageUrl}
+                            alt=""
+                            loading="lazy"
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        </span>
+                      ) : (
+                        <span aria-hidden="true">{category.emoji ?? '✦'}</span>
+                      )}
                       {category.name}
                     </Link>
                     {subs.length > 0 && (

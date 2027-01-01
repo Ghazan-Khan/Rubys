@@ -12,6 +12,7 @@ import { getNavigationCategories } from '@/lib/catalog';
 import { getCurrentUser } from '@/lib/auth';
 import { getAvailablePaymentMethods } from '@/lib/payments';
 import Analytics from '@/components/analytics/Analytics';
+import ClarityAnalytics from '@/components/analytics/ClarityAnalytics';
 import ConsentBanner from '@/components/analytics/ConsentBanner';
 import CartReminder from '@/components/cart/CartReminder';
 import PwaRegister from '@/components/pwa/PwaRegister';
@@ -44,7 +45,8 @@ const urdu = Noto_Nastaliq_Urdu({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#FFFFFF',
+  // Brand red (#E50914) for mobile browser UI and PWA title bar.
+  themeColor: '#E50914',
 };
 
 export const metadata: Metadata = {
@@ -71,6 +73,9 @@ export const metadata: Metadata = {
   formatDetection: { email: false, address: false, telephone: false },
   icons: {
     icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
       { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
       { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
@@ -211,6 +216,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </main>
             <Footer categories={navigationCategories} paymentLabels={paymentLabels} />
             <Analytics />
+            <ClarityAnalytics />
             <ConsentBanner />
             <CartReminder />
             <WhatsAppFloat />

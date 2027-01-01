@@ -42,7 +42,7 @@ export default function PasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+    <form onSubmit={handleSubmit} data-clarity-mask="true" className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
       <h2 className="text-sm font-bold text-charcoal-900">Password</h2>
       <p className="mt-1 text-xs text-charcoal-500">Use at least 8 characters and avoid reusing old passwords.</p>
 

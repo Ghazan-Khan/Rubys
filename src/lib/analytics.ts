@@ -4,6 +4,9 @@ export const ANALYTICS_CONSENT_KEY = 'rubys_analytics_consent_v1';
 export const ANALYTICS_CONSENT_EVENT = 'rubys:analytics-consent';
 export const ANALYTICS_CURRENCY = 'PKR';
 
+/** Microsoft Clarity project ID. The script loads only after analytics consent. */
+export const CLARITY_PROJECT_ID = '1021yfnb72q';
+
 interface AnalyticsWindow extends Window {
   dataLayer?: unknown[];
   gtag?: (...args: unknown[]) => void;
@@ -18,12 +21,14 @@ interface QueuedEvent {
 /** Events that fired before the analytics bridge started. Flushed once ready. */
 const pendingEvents: QueuedEvent[] = [];
 
-/** True when a valid GA4 or GTM ID is present in the public environment. */
+/** True when GA4, GTM or Microsoft Clarity is configured. */
 export function isAnalyticsConfigured(): boolean {
   const gaId = process.env.NEXT_PUBLIC_GA_ID?.trim();
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim();
   return Boolean(
-    (gaId && /^G-[A-Z0-9]+$/i.test(gaId)) || (gtmId && /^GTM-[A-Z0-9]+$/i.test(gtmId))
+    CLARITY_PROJECT_ID ||
+      (gaId && /^G-[A-Z0-9]+$/i.test(gaId)) ||
+      (gtmId && /^GTM-[A-Z0-9]+$/i.test(gtmId))
   );
 }
 

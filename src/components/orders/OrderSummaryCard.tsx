@@ -8,7 +8,7 @@ export default function OrderSummaryCard({ order }: { order: Order }) {
   const payment = PAYMENT_METHODS.find((method) => method.id === order.paymentMethod);
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_0.85fr]">
+    <div data-clarity-mask="true" className="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_0.85fr]">
       <div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-4">
           <div>

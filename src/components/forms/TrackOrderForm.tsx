@@ -39,7 +39,7 @@ export default function TrackOrderForm() {
 
   return (
     <div className="space-y-8">
-      <form onSubmit={handleSubmit} className="mx-auto max-w-xl rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+      <form onSubmit={handleSubmit} data-clarity-mask="true" className="mx-auto max-w-xl rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="track-order-number" className="label-field">Order number</label>

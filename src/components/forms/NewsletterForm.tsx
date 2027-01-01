@@ -40,7 +40,7 @@ export default function NewsletterForm({ compact = false }: NewsletterFormProps)
   }
 
   return (
-    <form onSubmit={handleSubmit} className={compact ? '' : 'mx-auto max-w-md'}>
+    <form onSubmit={handleSubmit} data-clarity-mask="true" className={compact ? '' : 'mx-auto max-w-md'}>
       <div className="flex flex-col gap-2.5 sm:flex-row">
         <label htmlFor={compact ? 'newsletter-email-compact' : 'newsletter-email'} className="sr-only">
           Email address

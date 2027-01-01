@@ -103,7 +103,7 @@ export default function InstallAppButton() {
     if (!justInstalled) return null;
     return (
       <span
-        className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1.5 text-[10px] font-semibold text-[#14833B] ring-1 ring-line sm:px-3 sm:text-xs"
+        className="inline-flex items-center gap-1 rounded-full bg-ruby-50 px-2 py-1.5 text-[10px] font-semibold text-ruby-700 sm:px-3 sm:text-xs"
         role="status"
       >
         <CheckCircleIcon className="h-4 w-4" aria-hidden="true" />
@@ -120,7 +120,7 @@ export default function InstallAppButton() {
         onClick={handleInstallClick}
         disabled={prompting}
         aria-haspopup={promptEvent ? undefined : 'dialog'}
-        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ruby-600 px-2 py-2 text-[10px] font-semibold leading-none text-white shadow-sm transition hover:bg-ruby-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ruby-500 focus-visible:ring-offset-2 disabled:opacity-70 sm:gap-1.5 sm:px-3.5 sm:text-xs"
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#E50914] px-2 py-2 text-[10px] font-semibold leading-none text-white shadow-sm transition hover:bg-[#C70812] focus:outline-none focus-visible:ring-2 focus-visible:ring-ruby-600 focus-visible:ring-offset-2 disabled:opacity-70 sm:gap-1.5 sm:px-3.5 sm:text-xs"
       >
         <ArrowDownTrayIcon className="h-3.5 w-3.5 stroke-[1.8] sm:h-4 sm:w-4" aria-hidden="true" />
         <span>{prompting ? 'Opening…' : 'Install App'}</span>

@@ -30,11 +30,23 @@ export default function TrendingCollections({ collections }: { collections: Cate
               href={collection.path ?? `/${collection.slug}`}
               className="group flex items-center gap-4 rounded-3xl border border-line bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:border-ruby-300 hover:shadow-lift sm:p-5"
             >
-              <span
-                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blush/60 text-2xl"
-                aria-hidden="true"
-              >
-                {collection.emoji ?? '✦'}
+              <span className="relative block h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-blush/60">
+                {collection.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={collection.imageUrl}
+                    alt={`${collection.name} collection at Ruby's.pk`}
+                    width={800}
+                    height={600}
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center text-2xl" aria-hidden="true">
+                    {collection.emoji ?? '✦'}
+                  </span>
+                )}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block font-editorial text-base font-semibold leading-tight text-ink group-hover:text-ruby-700 sm:text-lg">

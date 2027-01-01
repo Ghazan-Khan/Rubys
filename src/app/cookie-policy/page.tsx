@@ -14,7 +14,7 @@ export default function CookiePolicyPage() {
       eyebrow="Legal"
       title="Cookie policy"
       description="Cookies and browser storage help the store work. Here is what we use and how you can control it."
-      lastUpdated="30 December 2026"
+      lastUpdated="1 January 2027"
       sections={[
         {
           title: 'What are cookies?',
@@ -38,7 +38,7 @@ export default function CookiePolicyPage() {
         {
           title: 'Analytics and performance',
           paragraphs: [
-            'Optional analytics: if Google Analytics is configured and you select “Accept analytics” in the consent banner, Google Analytics loads and records page views and shopping events such as product views, cart actions and completed orders. We use this in an aggregated form to understand which pages are useful and where the site can be improved. If you decline, no analytics scripts load and no analytics events are sent.',
+            'Optional analytics: if you select “Accept analytics” in the consent banner, Microsoft Clarity loads to record anonymised page views, clicks and heatmaps, and Google Analytics loads (when configured) to record page views and shopping events such as product views, cart actions and completed orders. Microsoft Clarity masks form fields and sensitive content. We use this in an aggregated form to understand which pages are useful and where the site can be improved. If you decline, no analytics scripts load and no analytics events are sent.',
           ],
         },
         {
@@ -50,7 +50,7 @@ export default function CookiePolicyPage() {
         {
           title: 'Third-party services',
           paragraphs: [
-            'Some features, such as fonts, may be provided by third parties. If you accept analytics, Google Analytics may set its own cookies subject to Google’s privacy policy. We keep third-party scripts to a minimum and load analytics only after consent.',
+            'Some features, such as fonts, may be provided by third parties. If you accept analytics, Microsoft Clarity and Google Analytics may set their own cookies subject to Microsoft’s and Google’s privacy policies. We keep third-party scripts to a minimum and load analytics only after consent.',
           ],
         },
       ]}
